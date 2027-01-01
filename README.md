@@ -1,6 +1,8 @@
 <div align="center">
 
-![Create: Physics Train Logistics](docs/images/logo.png)
+<img src="docs/images/icon.png" width="160" alt="">
+
+<img src="docs/images/logo.png" width="560" alt="Create: Physics Train Logistics">
 
 **Automatic railway logistics for [Create: Loconautics](https://github.com/Creators-of-Locomotion/Create-Loconautics) trains**
 
