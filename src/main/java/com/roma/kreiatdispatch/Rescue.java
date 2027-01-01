@@ -123,7 +123,7 @@ final class Rescue {
         return r;
     }
 
-    static HelpRec carrier(DispatchData data, TrainRec train) {
+    static HelpRec carrier(TrainRec train) {
         for (HelpRec help : of(train)) {
             if (help.carrier) return help;
         }

@@ -316,20 +316,20 @@ final class Alarm {
                 AABB x = new AABB(path.get(j), path.get(j)).inflate(5, 3, 5);
                 box = box == null ? x : box.minmax(x);
             }
-            for (PathfinderMob pathfinderMob : level.getEntitiesOfClass(PathfinderMob.class, box,
+            for (PathfinderMob mob : level.getEntitiesOfClass(PathfinderMob.class, box,
                     x -> (x instanceof Animal || x instanceof AbstractVillager) && x.isAlive() && !x.isPassenger()
                         && !x.isNoAi())) {
-                if (done.add(pathfinderMob)) {
-                    var r = pathfinderMob.getRandom();
-                    if (now < memo.minds.computeIfAbsent(pathfinderMob.getUUID(), k -> r.nextDouble() < SMART
+                if (done.add(mob)) {
+                    var r = mob.getRandom();
+                    if (now < memo.minds.computeIfAbsent(mob.getUUID(), k -> r.nextDouble() < SMART
                             ? now + SLOW + r.nextInt(SLOWER) : Integer.MAX_VALUE)) {
                         continue;
                     }
                     int at = 0;
                     for (int j = 1; j < path.size(); j++) {
                         if (path.get(j)
-                                .distanceToSqr(pathfinderMob.position()) < path.get(at)
-                                .distanceToSqr(pathfinderMob.position())) {
+                                .distanceToSqr(mob.position()) < path.get(at)
+                                .distanceToSqr(mob.position())) {
                             at = j;
                         }
                     }
@@ -337,29 +337,29 @@ final class Alarm {
                             .subtract(path.get(Math.max(0, at - 1)))
                             .multiply(1, 0, 1)
                             .normalize();
-                    double side = (pathfinderMob.getX() - p.x) * -d.z + (pathfinderMob.getZ() - p.z) * d.x;
+                    double side = (mob.getX() - p.x) * -d.z + (mob.getZ() - p.z) * d.x;
                     if (Math.abs(side) > 5 || d.lengthSqr() < 0.5) continue;
-                    if (Math.abs(side) < 0.3) side = (pathfinderMob.getUUID().hashCode() & 1) == 0 ? 1 : -1;
-                    run(pathfinderMob, p, new Vec3(-d.z, 0, d.x).scale(Math.signum(side)));
+                    if (Math.abs(side) < 0.3) side = (mob.getUUID().hashCode() & 1) == 0 ? 1 : -1;
+                    run(mob, p, new Vec3(-d.z, 0, d.x).scale(Math.signum(side)));
                 }
             }
         }
     }
 
-    private static void run(PathfinderMob pathfinderMob, Vec3 rail, Vec3 side) {
-        var nav = pathfinderMob.getNavigation();
-        if (pathfinderMob instanceof TamableAnimal tamableAnimal && tamableAnimal.isOrderedToSit()) return;
+    private static void run(PathfinderMob mob, Vec3 rail, Vec3 side) {
+        var nav = mob.getNavigation();
+        if (mob instanceof TamableAnimal pet && pet.isOrderedToSit()) return;
         for (int s = 1; s >= -1; s -= 2) {
-            for (int far = 5 + pathfinderMob.getRandom().nextInt(4); far >= 4; far -= 2) {
+            for (int far = 5 + mob.getRandom().nextInt(4); far >= 4; far -= 2) {
                 Vec3 to = rail.add(side.scale(s * far));
-                Path path = nav.createPath(BlockPos.containing(to.x, pathfinderMob.getY(), to.z), 1);
+                Path path = nav.createPath(BlockPos.containing(to.x, mob.getY(), to.z), 1);
                 if (path != null && path.canReach()) {
                     nav.moveTo(path, 1.5);
                     return;
                 }
             }
         }
-        Vec3 to = DefaultRandomPos.getPosAway(pathfinderMob, 10, 4, rail);
+        Vec3 to = DefaultRandomPos.getPosAway(mob, 10, 4, rail);
         if (to != null) nav.moveTo(to.x, to.y, to.z, 1.5);
     }
 }

@@ -3,6 +3,7 @@ package com.roma.kreiatdispatch.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.logging.LogUtils;
 import com.mojang.math.Axis;
 import com.roma.kreiatdispatch.KreiatDispatch;
 import com.roma.kreiatdispatch.Machinist;
@@ -32,7 +33,6 @@ import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.level.block.Blocks;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.slf4j.LoggerFactory;
 
 /**
  * A driver that looks like an animal.
@@ -51,7 +51,9 @@ final class Guise {
     private static final ResourceLocation WOOL =
             ResourceLocation.withDefaultNamespace("textures/entity/sheep/sheep_fur.png");
     private static final Map<String, Skin> SKINS = new HashMap<>();
-    private static final Map<Machinist, Object[]> DUMMIES = new WeakHashMap<>();
+    private record Dummy(CompoundTag look, LivingEntity entity) {}
+
+    private static final Map<Machinist, Dummy> DUMMIES = new WeakHashMap<>();
 
     static void forget() {
         for (Skin skin : SKINS.values()) {
@@ -66,8 +68,8 @@ final class Guise {
     static LivingEntity dummy(Machinist machinist) {
         CompoundTag look = machinist.look();
         if (look.isEmpty()) return null;
-        Object[] d = DUMMIES.get(machinist);
-        if (d == null || !d[0].equals(look)) {
+        Dummy dummy = DUMMIES.get(machinist);
+        if (dummy == null || !dummy.look.equals(look)) {
             LivingEntity entity = null;
             try {
                 if (EntityType.byString(look.getString("id"))
@@ -76,12 +78,13 @@ final class Guise {
                     x.load(look);
                     entity = x;
                 }
-            } catch (Exception error) {
-                entity = null;
+            } catch (RuntimeException e) {
+                LogUtils.getLogger().warn("Driver: could not create {}", look.getString("id"), e);
             }
-            DUMMIES.put(machinist, d = new Object[] {look.copy(), entity});
+            dummy = new Dummy(look.copy(), entity);
+            DUMMIES.put(machinist, dummy);
         }
-        return (LivingEntity) d[1];
+        return dummy.entity;
     }
 
     static boolean render(Machinist machinist, LivingEntity entity, PoseStack pose, MultiBufferSource buffers,
@@ -116,13 +119,13 @@ final class Guise {
         }
 
         for (var layer : s.clothes.entrySet()) {
-            ModelPart modelPart = layer.getKey() == Role.BODY && s.coat != null ? s.coat : root;
-            rest(modelPart, s.head, sit, age, yaw, pitch);
-            for (var p : children(modelPart).entrySet()) {
+            ModelPart part = layer.getKey() == Role.BODY && s.coat != null ? s.coat : root;
+            rest(part, s.head, sit, age, yaw, pitch);
+            for (var p : children(part).entrySet()) {
                 p.getValue().visible = role(p.getKey()) == layer.getKey();
                 if (p.getValue().visible) grow(p.getValue(), layer.getKey() == Role.BODY ? 1.05f : 1.1f);
             }
-            modelPart.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(layer.getValue())), light,
+            part.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(layer.getValue())), light,
                     OverlayTexture.NO_OVERLAY);
         }
         rest(root, s.head, sit, age, yaw, pitch);
@@ -133,7 +136,7 @@ final class Guise {
 
     private static void rest(ModelPart root, String name, Seat sit, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        for (ModelPart modelPart : children(root).values()) modelPart.visible = true;
+        for (ModelPart part : children(root).values()) part.visible = true;
         if (!root.hasChild(name)) return;
         ModelPart head = root.getChild(name);
         float nod = pitch * Mth.DEG_TO_RAD + Mth.sin(age * 0.06f) * 0.03f;
@@ -161,7 +164,7 @@ final class Guise {
         List<ModelPart> way = TrainHatInfo.getAdjustedPart(info, root, name);
         if (way.isEmpty()) return;
         pose.pushPose();
-        for (ModelPart modelPart : way) modelPart.translateAndRotate(pose);
+        for (ModelPart part : way) part.translateAndRotate(pose);
         List<ModelPart.Cube> cubes = new ArrayList<>();
 
         ModelPart last = way.get(way.size() - 1);
@@ -191,22 +194,22 @@ final class Guise {
         pose.popPose();
     }
 
-    private static void grow(ModelPart modelPart, float k) {
+    private static void grow(ModelPart part, float k) {
         Box box = new Box();
-        modelPart.visit(new PoseStack(), (q, path, i, c) -> {
+        part.visit(new PoseStack(), (q, path, i, c) -> {
             if (path.isEmpty()) {
                 box.add(new Vector3f(c.minX, c.minY, c.minZ));
                 box.add(new Vector3f(c.maxX, c.maxY, c.maxZ));
             }
         });
-        modelPart.xScale = modelPart.yScale = modelPart.zScale = k;
+        part.xScale = part.yScale = part.zScale = k;
         if (!box.any()) return;
-        Vector3f vector3f = new Vector3f(box.x0 + box.x1, box.y0 + box.y1, box.z0 + box.z1)
+        Vector3f v = new Vector3f(box.x0 + box.x1, box.y0 + box.y1, box.z0 + box.z1)
                 .mul((1 - k) / 2)
-                .rotate(new Quaternionf().rotationZYX(modelPart.zRot, modelPart.yRot, modelPart.xRot));
-        modelPart.x += vector3f.x;
-        modelPart.y += vector3f.y;
-        modelPart.z += vector3f.z;
+                .rotate(new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot));
+        part.x += v.x;
+        part.y += v.y;
+        part.z += v.z;
     }
 
     private static final Map<ModelPart, Map<String, ModelPart>> CHILDREN = new WeakHashMap<>();
@@ -229,9 +232,9 @@ final class Guise {
             root.visit(new PoseStack(), (q, path, i, cube) -> {
                 String[] w = path.split("/");
                 if (w.length < 3 || !w[w.length - 1].matches(".*(saddle|bridle|chest|baby).*")) return;
-                ModelPart modelPart = root;
-                for (int n = 1; n < w.length; n++) modelPart = modelPart.getChild(w[n]);
-                modelPart.visible = false;
+                ModelPart part = root;
+                for (int n = 1; n < w.length; n++) part = part.getChild(w[n]);
+                part.visible = false;
             });
             return r;
         });
@@ -248,13 +251,13 @@ final class Guise {
     private static final class Box {
         float x0 = 1e9f, y0 = 1e9f, z0 = 1e9f, x1 = -1e9f, y1 = -1e9f, z1 = -1e9f;
 
-        void add(Vector3f vector3f) {
-            x0 = Math.min(x0, vector3f.x);
-            y0 = Math.min(y0, vector3f.y);
-            z0 = Math.min(z0, vector3f.z);
-            x1 = Math.max(x1, vector3f.x);
-            y1 = Math.max(y1, vector3f.y);
-            z1 = Math.max(z1, vector3f.z);
+        void add(Vector3f v) {
+            x0 = Math.min(x0, v.x);
+            y0 = Math.min(y0, v.y);
+            z0 = Math.min(z0, v.z);
+            x1 = Math.max(x1, v.x);
+            y1 = Math.max(y1, v.y);
+            z1 = Math.max(z1, v.z);
         }
 
         boolean any() {
@@ -280,11 +283,11 @@ final class Guise {
                 return;
             }
             for (int k = 0; k < 8; k++) {
-                Vector3f vector3f = q.pose()
+                Vector3f v = q.pose()
                         .transformPosition(new Vector3f((k & 1) == 0 ? c.minX : c.maxX, (k & 2) == 0 ? c.minY : c.maxY,
                             (k & 4) == 0 ? c.minZ : c.maxZ).div(16))
                         .mul(16);
-                b.add(vector3f.rotateX(tilt));
+                b.add(v.rotateX(tilt));
             }
         });
         return b;
@@ -317,7 +320,7 @@ final class Guise {
                 s = new Skin(root, coat, clothes, head, legs.y1, (legs.z0 + legs.z1) / 2, scale, sit);
             }
         } catch (Exception error) {
-            LoggerFactory.getLogger("kreiat-dispatch").warn("Driver: could not dress {}: {}", type, error.toString());
+            LogUtils.getLogger().warn("Driver: could not dress {}: {}", type, error.toString());
         }
         SKINS.put(key, s);
         return s;
@@ -325,11 +328,11 @@ final class Guise {
 
     private static Seat seat(ModelPart root, String name) {
         Box b = box(root, "body", TILT);
-        ModelPart modelPart = root.getChild(name);
-        Vector3f pivot = new Vector3f(modelPart.x, modelPart.y, modelPart.z).rotateX(TILT);
-        modelPart.x = modelPart.y = modelPart.z = modelPart.xRot = modelPart.yRot = modelPart.zRot = 0;
+        ModelPart part = root.getChild(name);
+        Vector3f pivot = new Vector3f(part.x, part.y, part.z).rotateX(TILT);
+        part.x = part.y = part.z = part.xRot = part.yRot = part.zRot = 0;
         Box own = box(root, name);
-        modelPart.resetPose();
+        part.resetPose();
 
         Vector3f move = new Vector3f(0, b.y0 + 2 - pivot.y - own.y1,
                 (b.z0 + b.z1) / 2 - 1 - pivot.z - (own.z0 + own.z1) / 2).rotateX(-TILT);
@@ -338,8 +341,8 @@ final class Guise {
 
     private static int[] size(ResourceLocation fur) throws IOException {
         try (var in = Minecraft.getInstance().getResourceManager().open(fur);
-            NativeImage nativeImage = NativeImage.read(in)) {
-            return new int[] {nativeImage.getWidth(), nativeImage.getHeight()};
+            NativeImage image = NativeImage.read(in)) {
+            return new int[] {image.getWidth(), image.getHeight()};
         }
     }
 
@@ -388,7 +391,7 @@ final class Guise {
                             front = 1;
                         }
                         float stripe = Math.abs(a[5]) > 0.5f ? lying ? p[1] : p[2] : p[0];
-                        int color = outfit == Machinist.DISPATCHER ? suit(role, along, side, front, wing)
+                        int color = outfit == Machinist.DISPATCHER ? suit(role, along, side, front)
                                 : work(role, along, side, front, stripe, trunk.x1 - trunk.x0, wing);
                         if (color != 0) img.setPixelRGBA(x, y, noise(color, rnd));
                     }
@@ -426,7 +429,7 @@ final class Guise {
         return DENIM;
     }
 
-    private static int suit(Role role, float along, float side, float front, boolean wing) {
+    private static int suit(Role role, float along, float side, float front) {
         float s = Math.abs(side);
         if (role == Role.LEG) return along < 0.78f ? SUIT : SHOE;
         if (role == Role.ARM) return along < 0.66f ? SUIT : along < 0.76f ? WHITE : 0;

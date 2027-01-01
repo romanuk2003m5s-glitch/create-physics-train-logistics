@@ -85,21 +85,21 @@ final class Cargo {
         Collection<BlockEntity> all = SubLevelBlocks.blockEntities(sub);
         List<IFluidHandler> engines = new ArrayList<>(), tanks = new ArrayList<>();
         for (BlockEntity be : all) {
-            IFluidHandler iFluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
-            if (iFluidHandler == null || iFluidHandler.getTanks() == 0) continue;
+            IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
+            if (tank == null || tank.getTanks() == 0) continue;
             if (be instanceof GeneratingKineticBlockEntity && be.getClass().getSimpleName().contains("Engine")) {
-                for (int i = 0; i < iFluidHandler.getTanks(); i++) {
-                    if (!iFluidHandler.getFluidInTank(i).isEmpty()) return false;
+                for (int i = 0; i < tank.getTanks(); i++) {
+                    if (!tank.getFluidInTank(i).isEmpty()) return false;
                 }
-                engines.add(iFluidHandler);
-            } else if (!through(level, be, true)) tanks.add(iFluidHandler);
+                engines.add(tank);
+            } else if (!through(level, be, true)) tanks.add(tank);
         }
-        for (IFluidHandler iFluidHandler : engines) {
+        for (IFluidHandler tank : engines) {
             for (IFluidHandler from : tanks) {
                 FluidStack fluid = from.drain(amount, IFluidHandler.FluidAction.SIMULATE);
-                int n = fluid.isEmpty() ? 0 : iFluidHandler.fill(fluid, IFluidHandler.FluidAction.SIMULATE);
+                int n = fluid.isEmpty() ? 0 : tank.fill(fluid, IFluidHandler.FluidAction.SIMULATE);
                 if (n <= 0) continue;
-                iFluidHandler.fill(from.drain(n, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+                tank.fill(from.drain(n, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
                 return true;
             }
         }
@@ -110,17 +110,17 @@ final class Cargo {
         List<IFluidHandler> engines = new ArrayList<>();
         for (BlockEntity be : all) {
             if (be instanceof GeneratingKineticBlockEntity && be.getClass().getSimpleName().contains("Engine")) {
-                IFluidHandler iFluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(),
+                IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(),
                         null);
-                if (iFluidHandler != null && iFluidHandler.getTanks() > 0) engines.add(iFluidHandler);
+                if (tank != null && tank.getTanks() > 0) engines.add(tank);
             }
         }
         Map<String, Long> goods = new TreeMap<>(), way = new TreeMap<>();
 
         boolean starved = !engines.isEmpty();
-        for (IFluidHandler iFluidHandler : engines) {
-            for (int i = 0; i < iFluidHandler.getTanks(); i++) {
-                starved &= iFluidHandler.getFluidInTank(i).isEmpty();
+        for (IFluidHandler tank : engines) {
+            for (int i = 0; i < tank.getTanks(); i++) {
+                starved &= tank.getFluidInTank(i).isEmpty();
             }
         }
         long room = 0, fuel = 0, fuelRoom = 0, dry = 0, biggest = 0;
@@ -128,10 +128,10 @@ final class Cargo {
         Map<Object, List<BlockPos>> spots = new IdentityHashMap<>();
         if (tanks != null && !engines.isEmpty()) {
             for (BlockEntity be : all) {
-                IFluidHandler iFluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(),
+                IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(),
                         null);
-                if (iFluidHandler != null && iFluidHandler.getTanks() > 0 && iFluidHandler.getTankCapacity(0) >= TANK) {
-                    spots.computeIfAbsent(whole(be, iFluidHandler), x -> new ArrayList<>()).add(be.getBlockPos());
+                if (tank != null && tank.getTanks() > 0 && tank.getTankCapacity(0) >= TANK) {
+                    spots.computeIfAbsent(whole(be, tank), x -> new ArrayList<>()).add(be.getBlockPos());
                 }
             }
         }
@@ -141,36 +141,36 @@ final class Cargo {
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<BlockPos> chests = new HashSet<>();
         for (BlockEntity be : all) {
-            IFluidHandler iFluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
-            if (iFluidHandler != null && !through(level, be, true) && seen.add(whole(be, iFluidHandler))) {
-                for (int i = 0; i < iFluidHandler.getTanks(); i++) {
-                    FluidStack fluid = iFluidHandler.getFluidInTank(i);
+            IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
+            if (tank != null && !through(level, be, true) && seen.add(whole(be, tank))) {
+                for (int i = 0; i < tank.getTanks(); i++) {
+                    FluidStack fluid = tank.getFluidInTank(i);
                     boolean burns = !fluid.isEmpty() && burns(engines, fluid);
-                    var own = spots.getOrDefault(whole(be, iFluidHandler), List.of());
+                    var own = spots.getOrDefault(whole(be, tank), List.of());
 
                     if (burns) {
-                        fuel += be instanceof CreativeFluidTankBlockEntity ? iFluidHandler.getTankCapacity(i)
+                        fuel += be instanceof CreativeFluidTankBlockEntity ? tank.getTankCapacity(i)
                                 : fluid.getAmount();
-                        fuelRoom += iFluidHandler.getTankCapacity(i);
-                        if (iFluidHandler.getTankCapacity(i) >= TANK) {
+                        fuelRoom += tank.getTankCapacity(i);
+                        if (tank.getTankCapacity(i) >= TANK) {
                             main = true;
-                            biggest = Math.max(biggest, iFluidHandler.getTankCapacity(i));
+                            biggest = Math.max(biggest, tank.getTankCapacity(i));
                         }
                         for (var p : own) tanks.add(p.asLong());
                     }
-                    if (iFluidHandler.getTankCapacity(i) < TANK || burns) continue;
+                    if (tank.getTankCapacity(i) < TANK || burns) continue;
                     if (!fluid.isEmpty()) {
                         for (var p : own) tanks.remove(p.asLong());
                     } else if (own.stream().anyMatch(p -> tanks.contains(p.asLong()))) {
-                        fuelRoom += iFluidHandler.getTankCapacity(i);
+                        fuelRoom += tank.getTankCapacity(i);
                         main = true;
-                        biggest = Math.max(biggest, iFluidHandler.getTankCapacity(i));
+                        biggest = Math.max(biggest, tank.getTankCapacity(i));
                         continue;
                     }
-                    room += iFluidHandler.getTankCapacity(i);
+                    room += tank.getTankCapacity(i);
                     if (fluid.isEmpty()) {
-                        dry += iFluidHandler.getTankCapacity(i);
-                        most = Math.max(most, iFluidHandler.getTankCapacity(i));
+                        dry += tank.getTankCapacity(i);
+                        most = Math.max(most, tank.getTankCapacity(i));
                     }
                     if (!fluid.isEmpty()) {
                         goods.merge("fluid:" + BuiltInRegistries.FLUID.getKey(fluid.getFluid()),
@@ -178,21 +178,21 @@ final class Cargo {
                     }
                 }
             }
-            IItemHandler iItemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
+            IItemHandler chest = level.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
 
-            if (iItemHandler != null && iItemHandler.getSlots() < SLOTS && passes(be) && seen.add(iItemHandler)) {
-                for (int i = 0; i < iItemHandler.getSlots(); i++) {
-                    ItemStack stack = iItemHandler.getStackInSlot(i);
+            if (chest != null && chest.getSlots() < SLOTS && passes(be) && seen.add(chest)) {
+                for (int i = 0; i < chest.getSlots(); i++) {
+                    ItemStack stack = chest.getStackInSlot(i);
                     if (!stack.isEmpty()) {
                         way.merge("item:" + BuiltInRegistries.ITEM.getKey(stack.getItem()), (long) stack.getCount(),
                                 Long::sum);
                     }
                 }
             }
-            if (iItemHandler != null && iItemHandler.getSlots() >= SLOTS && !through(level, be, false)
-                    && seen.add(iItemHandler) && (half(be) == null || chests.add(half(be)))) {
-                for (int i = 0; i < iItemHandler.getSlots(); i++) {
-                    ItemStack stack = iItemHandler.getStackInSlot(i);
+            if (chest != null && chest.getSlots() >= SLOTS && !through(level, be, false)
+                    && seen.add(chest) && (half(be) == null || chests.add(half(be)))) {
+                for (int i = 0; i < chest.getSlots(); i++) {
+                    ItemStack stack = chest.getStackInSlot(i);
                     slots++;
                     if (stack.isEmpty()) {
                         free++;
@@ -218,7 +218,6 @@ final class Cargo {
      * can fill it. Rebuilds such a tank and keeps its contents. Returns how many were rebuilt.
      */
     static int mend(ServerSubLevel sub) {
-        if (sub == null) return 0;
         int n = 0;
         for (BlockEntity be : List.copyOf(SubLevelBlocks.blockEntities(sub))) {
             if (!(be instanceof IndustrialTankBlockEntity t) || t.isController() || t.getControllerBE() != null) {
@@ -235,9 +234,9 @@ final class Cargo {
     /**
      * Every block of a Loconautics tank exposes the whole contents as a separate object: count the tank once.
      */
-    private static Object whole(BlockEntity be, IFluidHandler iFluidHandler) {
+    private static Object whole(BlockEntity be, IFluidHandler tank) {
         return be instanceof IndustrialTankBlockEntity t && t.getControllerBE() != null ? t.getControllerBE()
-                : iFluidHandler;
+                : tank;
     }
 
     private static boolean passes(BlockEntity be) {
@@ -279,17 +278,17 @@ final class Cargo {
 
     static boolean holds(Level level, BlockEntity be, boolean fluid) {
         if (fluid) {
-            IFluidHandler iFluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
-            return iFluidHandler != null && iFluidHandler.getTanks() > 0 && iFluidHandler.getTankCapacity(0) >= TANK;
+            IFluidHandler tank = level.getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
+            return tank != null && tank.getTanks() > 0 && tank.getTankCapacity(0) >= TANK;
         }
-        IItemHandler iItemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
-        return iItemHandler != null && iItemHandler.getSlots() >= SLOTS;
+        IItemHandler chest = level.getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
+        return chest != null && chest.getSlots() >= SLOTS;
     }
 
     private static boolean burns(List<IFluidHandler> engines, FluidStack fluid) {
-        for (IFluidHandler iFluidHandler : engines) {
-            for (int i = 0; i < iFluidHandler.getTanks(); i++) {
-                if (iFluidHandler.isFluidValid(i, fluid) || fluid.is(iFluidHandler.getFluidInTank(i).getFluid())) {
+        for (IFluidHandler tank : engines) {
+            for (int i = 0; i < tank.getTanks(); i++) {
+                if (tank.isFluidValid(i, fluid) || fluid.is(tank.getFluidInTank(i).getFluid())) {
                     return true;
                 }
             }

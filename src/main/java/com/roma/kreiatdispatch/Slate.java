@@ -36,18 +36,12 @@ final class Slate {
             return r;
         }
         switch(mode) {
-            case TIMES ->
-                times(d, desk, r, station(level, pos), w, h);
-            case PLACE ->
-                place(d, desk, r, station(level, pos), w, h);
-            case STOCK ->
-                stock(d, desk, r, station(level, pos), w, h);
-            case TRAINS ->
-                trains(d, desk, r, w, h);
-            case SCHEME ->
-                scheme(d, desk, r, level.dimension().location().toString(), w, h);
-            case GRAPH ->
-                graph(d, desk, r, level.dimension().location().toString(), w, h);
+            case TIMES -> times(d, desk, r, station(level, pos), w, h);
+            case PLACE -> place(d, desk, r, station(level, pos), w, h);
+            case STOCK -> stock(d, desk, r, station(level, pos), w, h);
+            case TRAINS -> trains(d, desk, r, w, h);
+            case SCHEME -> scheme(d, desk, r, level.dimension().location().toString(), w, h);
+            case GRAPH -> graph(d, desk, r, level.dimension().location().toString(), w, h);
         }
         return List.copyOf(r);
     }
@@ -240,12 +234,12 @@ final class Slate {
 
     private static void stock(DispatchData data, UUID desk, List<Ink> r, String station, int w, int h) {
         Map<String, Pile> all = new LinkedHashMap<>(), here = new LinkedHashMap<>();
-        for (DispatchData.ShelfRec shelfRec : data.shelves) {
-            if (!shelfRec.fuel && shelfRec.shelf.role == Supply.Role.STORE && shelfRec.plans()
-                    && shelfRec.shelf.target > 0 && shelfRec.shelf.owner.equals(desk.toString())) {
-                for (Map<String, Pile> m : shelfRec.shelf.place.equals(station) ? List.of(all, here) : List.of(all)) {
-                    m.merge(shelfRec.shelf.good,
-                            new Pile(shelfRec.shelf.good, shelfRec.shelf.have, shelfRec.shelf.target),
+        for (DispatchData.ShelfRec rec : data.shelves) {
+            if (!rec.fuel && rec.shelf.role == Supply.Role.STORE && rec.plans()
+                    && rec.shelf.target > 0 && rec.shelf.owner.equals(desk.toString())) {
+                for (Map<String, Pile> m : rec.shelf.place.equals(station) ? List.of(all, here) : List.of(all)) {
+                    m.merge(rec.shelf.good,
+                            new Pile(rec.shelf.good, rec.shelf.have, rec.shelf.target),
                             (a, b) -> new Pile(a.good, a.have + b.have, a.want + b.want));
                 }
             }

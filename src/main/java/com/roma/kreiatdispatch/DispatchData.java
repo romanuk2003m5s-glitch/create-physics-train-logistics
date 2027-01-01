@@ -371,7 +371,7 @@ public final class DispatchData extends SavedData {
         ListTag list = new ListTag();
         for (TrainRec t : trains.values()) list.add(write(t));
         tag.put("Trains", list);
-        ListTag listTag = new ListTag(), dp = new ListTag();
+        ListTag tags = new ListTag(), dp = new ListTag();
         for (HelpRec help : helps.values()) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Host", help.host);
@@ -386,9 +386,9 @@ public final class DispatchData extends SavedData {
             } else {
                 c.putUUID("Tractor", help.tractor.train);
             }
-            listTag.add(c);
+            tags.add(c);
         }
-        tag.put("Helps", listTag);
+        tag.put("Helps", tags);
         ListTag desks = new ListTag();
         posts.forEach((q, o) -> {
             CompoundTag c = new CompoundTag();
@@ -566,9 +566,9 @@ public final class DispatchData extends SavedData {
         tag.putBoolean("Crew", t.crewed);
         if (!t.hat.isEmpty()) tag.put("Hat", t.hat);
         if (!t.tows.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (UUID u : t.tows) listTag.add(NbtUtils.createUUID(u));
-            tag.put("Tows", listTag);
+            ListTag list = new ListTag();
+            for (UUID u : t.tows) list.add(NbtUtils.createUUID(u));
+            tag.put("Tows", list);
         }
         tag.putInt("Done", t.done);
         tag.putString("At", t.at);
@@ -579,13 +579,13 @@ public final class DispatchData extends SavedData {
         for (UUID u : t.cars) cars.add(NbtUtils.createUUID(u));
         tag.put("Cars", cars);
         ListTag legs = new ListTag();
-        for (LegRec legRec : t.legs) {
+        for (LegRec leg : t.legs) {
             CompoundTag q = new CompoundTag();
-            q.putString("From", legRec.from);
-            q.putInt("Out", legRec.out);
-            q.putString("To", legRec.to);
-            q.putUUID("Station", legRec.station);
-            if (!legRec.past.isEmpty()) q.putString("Past", legRec.past);
+            q.putString("From", leg.from);
+            q.putInt("Out", leg.out);
+            q.putString("To", leg.to);
+            q.putUUID("Station", leg.station);
+            if (!leg.past.isEmpty()) q.putString("Past", leg.past);
             legs.add(q);
         }
         tag.put("Legs", legs);
@@ -619,14 +619,14 @@ public final class DispatchData extends SavedData {
             }
             if (run.haul.from() != null) h.putString("From", run.haul.from());
             h.putInt("Priority", run.haul.priority());
-            ListTag listTag = new ListTag();
+            ListTag list = new ListTag();
             for (var e : run.haul.drops()) {
                 CompoundTag z = new CompoundTag();
                 z.putString("Place", e.place());
                 z.putLong("Amount", e.amount());
-                listTag.add(z);
+                list.add(z);
             }
-            h.put("Drops", listTag);
+            h.put("Drops", list);
             tag.put("Haul", h);
         }
         if (!run.fuel.isEmpty()) tag.putString("Fuel", run.fuel);
@@ -637,9 +637,9 @@ public final class DispatchData extends SavedData {
         }
         if (run.home) tag.putBoolean("Home", true);
         if (!run.ops.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (String o : run.ops) listTag.add(StringTag.valueOf(o));
-            tag.put("Ops", listTag);
+            ListTag list = new ListTag();
+            for (String o : run.ops) list.add(StringTag.valueOf(o));
+            tag.put("Ops", list);
             tag.putInt("Did", run.did);
         }
         if (!run.flip.isEmpty()) tag.putString("Flip", run.flip);
@@ -658,14 +658,14 @@ public final class DispatchData extends SavedData {
             tag.putString("Asked", run.asked);
         }
         if (!run.want.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (UUID u : run.want) listTag.add(NbtUtils.createUUID(u));
-            tag.put("Want", listTag);
+            ListTag list = new ListTag();
+            for (UUID u : run.want) list.add(NbtUtils.createUUID(u));
+            tag.put("Want", list);
         }
         if (!run.acts.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (String a : run.acts) listTag.add(StringTag.valueOf(a));
-            tag.put("Acts", listTag);
+            ListTag list = new ListTag();
+            for (String a : run.acts) list.add(StringTag.valueOf(a));
+            tag.put("Acts", list);
             tag.putString("Acted", run.acted);
         }
         if (run.sort) {
@@ -678,9 +678,9 @@ public final class DispatchData extends SavedData {
         if (run.whole) tag.putBoolean("Whole", true);
         if (run.act) tag.putBoolean("Act", true);
         if (!run.only.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (UUID u : run.only) listTag.add(NbtUtils.createUUID(u));
-            tag.put("Only", listTag);
+            ListTag list = new ListTag();
+            for (UUID u : run.only) list.add(NbtUtils.createUUID(u));
+            tag.put("Only", list);
         }
         if (!run.clean.isEmpty()) tag.putString("Clean", run.clean);
         if (run.back != null) tag.put("Back", write(run.back));
@@ -864,11 +864,11 @@ public final class DispatchData extends SavedData {
             w.at = c.getString("At");
             for (Tag u : c.getList("Cars", Tag.TAG_INT_ARRAY)) w.cars.add(NbtUtils.loadUUID(u));
             w.chunks = c.getLongArray("Chunks");
-            ListTag listTag = c.getList("Ends", Tag.TAG_DOUBLE);
-            w.near = new Vec3(listTag.getDouble(0), listTag.getDouble(1), listTag.getDouble(2));
-            w.far = new Vec3(listTag.getDouble(3), listTag.getDouble(4), listTag.getDouble(5));
-            w.gap = listTag.getDouble(6);
-            w.full = listTag.getDouble(7);
+            ListTag tags = c.getList("Ends", Tag.TAG_DOUBLE);
+            w.near = new Vec3(tags.getDouble(0), tags.getDouble(1), tags.getDouble(2));
+            w.far = new Vec3(tags.getDouble(3), tags.getDouble(4), tags.getDouble(5));
+            w.gap = tags.getDouble(6);
+            w.full = tags.getDouble(7);
             w.ready = c.getString("Ready");
             w.put = c.getBoolean("Put");
             if (c.hasUUID("Around")) w.around = c.getUUID("Around");
@@ -915,9 +915,9 @@ public final class DispatchData extends SavedData {
         }
         CompoundTag tm = tag.getCompound("Times");
         for (String k : tm.getAllKeys()) {
-            ListTag listTag = tm.getList(k, Tag.TAG_DOUBLE);
-            double[] x = new double[listTag.size()];
-            for (int i = 0; i < x.length; i++) x[i] = listTag.getDouble(i);
+            ListTag tags = tm.getList(k, Tag.TAG_DOUBLE);
+            double[] x = new double[tags.size()];
+            for (int i = 0; i < x.length; i++) x[i] = tags.getDouble(i);
             if (x.length > 0) data.times.put(k, x);
         }
         return data;

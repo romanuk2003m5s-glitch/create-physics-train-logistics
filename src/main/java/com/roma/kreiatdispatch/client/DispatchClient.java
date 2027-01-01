@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-@EventBusSubscriber(modid = KreiatDispatch.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = KreiatDispatch.ID, value = Dist.CLIENT)
 public final class DispatchClient {
 
     @SubscribeEvent
@@ -69,7 +69,7 @@ public final class DispatchClient {
         Chart.plans = MapScreen::accept;
         Chart.moves = MapScreen::accept;
         Chart.routes = MapScreen::accept;
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut loggingOut) -> {
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             MapScreen.forget();
             NeedScreen.all = null;
             FleetScreen.forget();

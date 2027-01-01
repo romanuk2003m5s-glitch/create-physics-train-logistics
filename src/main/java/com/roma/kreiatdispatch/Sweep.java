@@ -133,7 +133,7 @@ final class Sweep {
                     && (group.rec == null || REFUSED.getOrDefault(group.rec.id, 0L) <= now)) {
                 String name = group.name.isBlank() ? Tongue.cars(group.ids(), "kreiat_dispatch.fleet.wagons")
                         : group.name;
-                send(data, null, group, Set.of(), name, now);
+                send(data, null, group, Set.of(), name);
                 if (!WORK.isEmpty()) return;
             }
         }
@@ -189,7 +189,7 @@ final class Sweep {
                 return null;
             }
             Set<UUID> had = Set.copyOf(WORK.keySet());
-            send(data, t, group, goal, name, now);
+            send(data, t, group, goal, name);
             for (UUID u : WORK.keySet()) {
                 if (!had.contains(u)) return says("turn", name, data.trains.get(u).name);
             }
@@ -235,7 +235,7 @@ final class Sweep {
     private static Component clear(DispatchData data, TrainRec t, long now) {
         Journal j = Control.journal();
         TrackMap m = Control.map();
-        String at = t.run.stops.get(t.run.stop), place = m.place(at), id = t.train.toString();
+        String at = t.run.stops.get(t.run.stop), place = m.place(at);
         if (place == null) return null;
         Set<Integer> goal = Control.goal(t, place);
         Group best = null;
@@ -264,7 +264,7 @@ final class Sweep {
         }
 
         if (best.rec != null && goal.contains(best.berth) && Build.aside(data, t)) return null;
-        Component text = send(data, t, best, goal, name, now);
+        Component text = send(data, t, best, goal, name);
 
         return best.rec != null && !WORK.containsValue(best.rec.id) && Build.aside(data, t) ? null : text;
     }
@@ -289,7 +289,7 @@ final class Sweep {
                                     : x.name;
                             if (x.rec != null && WORK.containsValue(x.rec.id)) return null;
                             Set<UUID> had = Set.copyOf(WORK.keySet());
-                            Component text = send(data, t, x, x == group ? h : group, goal, name, now);
+                            Component text = send(data, t, x, x == group ? h : group, goal, name);
                             if (!had.containsAll(WORK.keySet())) return text;
                         }
                     }
@@ -359,13 +359,12 @@ final class Sweep {
         return c;
     }
 
-    private static Component send(DispatchData data, TrainRec train, Group group, Set<Integer> goal, String name,
-            long now) {
-        return send(data, train, group, null, goal, name, now);
+    private static Component send(DispatchData data, TrainRec train, Group group, Set<Integer> goal, String name) {
+        return send(data, train, group, null, goal, name);
     }
 
     private static Component send(DispatchData data, TrainRec t, Group group, Group also, Set<Integer> goal,
-            String name, long now) {
+            String name) {
         Journal j = Control.journal();
         TrackMap m = Control.map();
         Net.Berth from = m.net.berths.get(group.berth);

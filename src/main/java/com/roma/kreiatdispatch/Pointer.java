@@ -98,8 +98,8 @@ public final class Pointer extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> l,
-            TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> l,
+            TooltipFlag flag) {
         l.add(Component.translatable("kreiat_dispatch.pointer.now",
                 Component.translatable("kreiat_dispatch.pointer.kind."
                     + kind(stack)).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
@@ -203,7 +203,7 @@ public final class Pointer extends Item {
             if (dock != null) {
                 String place = Control.map() == null ? null : Dock.place(level, Control.map(), dock);
                 if (place != null) shelf = Stock.move(data, level, shelf, place);
-                String wrong = Stock.dock(player.server, data, shelf, level, dock);
+                String wrong = Stock.dock(data, shelf, level, dock);
                 if (wrong != null) {
                     if (fresh) data.remove(shelf);
                     err(player, wrong);
@@ -325,7 +325,7 @@ public final class Pointer extends Item {
         if (y != null && y != shelf && y.dock == null && Dock.hatch(be, !y.items())) {
             String place = Control.map() == null ? null : Dock.place(level, Control.map(), pos);
             if (place != null) y = Stock.move(data, level, y, place);
-            String wrong = Stock.dock(player.server, data, y, level, pos);
+            String wrong = Stock.dock(data, y, level, pos);
             if (wrong != null) {
                 PICKS.put(player.getUUID(), new Pick(null, y));
                 err(player, wrong);
@@ -632,7 +632,7 @@ public final class Pointer extends Item {
                 }
             }
             if (moved) {
-                if (dock == null || Stock.dock(player.server, data, x, level, dock) != null) {
+                if (dock == null || Stock.dock(data, x, level, dock) != null) {
                     x.dock = Dock.find(level, Control.map(), x);
                 }
             }
@@ -662,7 +662,7 @@ public final class Pointer extends Item {
                 return;
             }
             x = n;
-            if (dock != null) Stock.dock(player.server, data, x, level, dock);
+            if (dock != null) Stock.dock(data, x, level, dock);
         }
         if (point.kind() != LOAD && target > 0) x.shelf.target = target;
         if (x.dock == null) {

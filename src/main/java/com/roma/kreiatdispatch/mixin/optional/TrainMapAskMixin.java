@@ -11,12 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TrainMapAskMixin {
 
     @Inject(method = "requestData", at = @At("HEAD"))
-    private static void kreiat$open(CallbackInfo callbackInfo) {
+    private static void kreiat$open(CallbackInfo info) {
         BigMap.open();
     }
 
     @Inject(method = "stopRequesting", at = @At("HEAD"))
-    private static void kreiat$shut(CallbackInfo callbackInfo) {
+    private static void kreiat$shut(CallbackInfo info) {
         BigMap.shut();
     }
 }

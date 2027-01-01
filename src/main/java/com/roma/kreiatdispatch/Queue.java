@@ -100,16 +100,16 @@ public final class Queue {
             tag.putBoolean("Move", move);
             tag.putInt("Minutes", minutes);
             tag.put("Cars", ids(cars));
-            ListTag listTag = new ListTag();
+            ListTag list = new ListTag();
             for (Point point : points) {
                 CompoundTag q = new CompoundTag();
                 q.putString("Place", point.place);
                 q.putInt("Act", point.act);
                 q.putString("Good", point.good);
                 q.put("Off", ids(point.off));
-                listTag.add(q);
+                list.add(q);
             }
-            tag.put("Points", listTag);
+            tag.put("Points", list);
             return tag;
         }
 
@@ -130,13 +130,13 @@ public final class Queue {
         }
 
         private static ListTag ids(Collection<UUID> l) {
-            ListTag listTag = new ListTag();
-            for (UUID u : l) listTag.add(NbtUtils.createUUID(u));
-            return listTag;
+            ListTag list = new ListTag();
+            for (UUID u : l) list.add(NbtUtils.createUUID(u));
+            return list;
         }
 
-        private static List<UUID> ids(ListTag listTag) {
-            return listTag.stream().map(NbtUtils::loadUUID).toList();
+        private static List<UUID> ids(ListTag list) {
+            return list.stream().map(NbtUtils::loadUUID).toList();
         }
     }
 
@@ -326,7 +326,7 @@ public final class Queue {
         return Component.translatable("kreiat_dispatch.queue." + k);
     }
 
-    private static String ids(Collection<UUID> l) {
+    public static String ids(Collection<UUID> l) {
         return String.join(",", l.stream().map(UUID::toString).toList());
     }
 

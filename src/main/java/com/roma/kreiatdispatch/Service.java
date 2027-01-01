@@ -729,7 +729,7 @@ public final class Service {
             var by = (ServerPlayer) e.getEntity();
             var hired = by.serverLevel().getEntitiesOfClass(Machinist.class, e.getTarget().getBoundingBox().inflate(2),
                     m -> m.outfit() == Machinist.DISPATCHER);
-            hired.sort(java.util.Comparator.comparingDouble(m -> m.distanceToSqr(e.getTarget())));
+            hired.sort(Comparator.comparingDouble(m -> m.distanceToSqr(e.getTarget())));
             if (hired.isEmpty()) {
                 Wire.open(by, null);
             } else {

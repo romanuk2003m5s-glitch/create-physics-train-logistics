@@ -73,7 +73,7 @@ final class Swap {
             if (2 * way.d >= best) break;
             double v = 2 * way.d + (!off
                     ? Flip.room(m, way.c, own, track.idx, o.train)
-                        + (Rescue.carrying(o) && !Rescue.exits(data, Rescue.carrier(data, o), way.c) ? 1e6 : 0)
+                        + (Rescue.carrying(o) && !Rescue.exits(data, Rescue.carrier(o), way.c) ? 1e6 : 0)
                     : Rescue.exits(data, help, way.c) ? 0 : Double.POSITIVE_INFINITY);
             if (v < best) {
                 best = v;
@@ -161,7 +161,7 @@ final class Swap {
         return harmless(data, track, null);
     }
 
-    static boolean harmless(DispatchData data, TrackMap.Cluster track, java.util.UUID own) {
+    static boolean harmless(DispatchData data, TrackMap.Cluster track, UUID own) {
         TrackMap m = Control.map();
         Journal j = Control.journal(), c = j.copy();
         boolean stands = false;

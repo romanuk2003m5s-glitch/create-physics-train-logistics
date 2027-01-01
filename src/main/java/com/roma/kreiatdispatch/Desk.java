@@ -25,8 +25,8 @@ final class Desk {
 
     static BlockPos seat(Entity entity) {
         boolean fits = Guest.fits(entity) || entity instanceof AbstractVillager v && v.isAlive() && !v.isBaby();
-        if (!fits || !(entity.getVehicle() instanceof SeatEntity seatEntity)) return null;
-        BlockPos pos = seatEntity.blockPosition();
+        if (!fits || !(entity.getVehicle() instanceof SeatEntity chair)) return null;
+        BlockPos pos = chair.blockPosition();
         return entity.level().getBlockState(pos).getBlock() instanceof SeatBlock
                 && !tickers(entity.level(), pos).isEmpty() ? pos : null;
     }
@@ -45,8 +45,8 @@ final class Desk {
 
     static boolean staffed(Level level, BlockPos ticker) {
         for (Machinist machinist : level.getEntitiesOfClass(Machinist.class, new AABB(ticker).inflate(NEAR + 1))) {
-            if (machinist.outfit() == Machinist.DISPATCHER && machinist.getVehicle() instanceof SeatEntity seatEntity
-                    && tickers(level, seatEntity.blockPosition()).contains(ticker)) {
+            if (machinist.outfit() == Machinist.DISPATCHER && machinist.getVehicle() instanceof SeatEntity seat
+                    && tickers(level, seat.blockPosition()).contains(ticker)) {
                 return true;
             }
         }
@@ -100,8 +100,8 @@ final class Desk {
     }
 
     static void open(ServerPlayer player, Entity entity) {
-        List<BlockPos> l = entity.getVehicle() instanceof SeatEntity seatEntity
-                ? tickers(entity.level(), seatEntity.blockPosition()) : List.of();
+        List<BlockPos> l = entity.getVehicle() instanceof SeatEntity seat
+                ? tickers(entity.level(), seat.blockPosition()) : List.of();
         l.sort(Comparator.comparingDouble(q -> q.distToCenterSqr(entity.position())));
         if (l.isEmpty() || Post.mine(player, (ServerLevel) entity.level(), l.get(0))) {
             Wire.open(player, null);

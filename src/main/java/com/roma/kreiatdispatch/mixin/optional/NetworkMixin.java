@@ -36,7 +36,7 @@ abstract class NetworkMixin implements Ghost {
 
     @Inject(method = "addSilently", at = @At("TAIL"))
     private void kreiat$noGhosts(KineticBlockEntity be, float lastCapacity, float lastStress,
-            CallbackInfo callbackInfo) {
+            CallbackInfo info) {
         if (unloadedMembers == 0) unloadedCapacity = unloadedStress = 0;
     }
 }

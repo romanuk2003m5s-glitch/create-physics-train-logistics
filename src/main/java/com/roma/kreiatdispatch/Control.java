@@ -187,10 +187,10 @@ final class Control {
             return to == 0 ? t.dir : s.sense() == to ? 1 : -1;
         }
         if (s != null) {
-            for (LegRec legRec : t.legs) {
-                TrackMap.Cluster track = legRec.out() < 0 ? null : cluster(legRec.from());
+            for (LegRec leg : t.legs) {
+                TrackMap.Cluster track = leg.out() < 0 ? null : cluster(leg.from());
                 if (track != null && s.seg() == track.seg) {
-                    return s.sense() == (legRec.out() == 1 ? 1 : -1) ? 1 : -1;
+                    return s.sense() == (leg.out() == 1 ? 1 : -1) ? 1 : -1;
                 }
             }
         }
@@ -352,7 +352,7 @@ final class Control {
         }
         boolean stopped = false;
         for (TrainRec t : data.trains.values()) stopped |= stopping(t) && !moving(Loco.train(t.train));
-        if (dirty || stopped || now % 40 == 0 || now % 20 == 0 && stale(data)) refresh(data);
+        if (dirty || stopped || now % 40 == 0 || now % 20 == 0 && stale()) refresh(data);
         if (journal == null) return;
         long time = server.overworld().getGameTime();
         for (TrainRec t : data.trains.values()) {
@@ -426,7 +426,7 @@ final class Control {
     }
 
     private static void renamed(DispatchData data, TrackMap map, TrackMap b) {
-        Map<UUID, String> old = new HashMap<>(), berths = new HashMap<>();
+        Map<UUID, String> old = new HashMap<>();
         Map<String, String> places = new HashMap<>(), to = new LinkedHashMap<>();
         Set<String> now = new HashSet<>();
         for (TrackMap.Cluster track : map.clusters) {
@@ -713,7 +713,7 @@ final class Control {
         return true;
     }
 
-    private static boolean stale(DispatchData data) {
+    private static boolean stale() {
         if (map == null) return false;
         for (UUID g : map.graphs) {
             if (!Create.RAILWAYS.trackNetworks.containsKey(g)) return true;
@@ -746,12 +746,12 @@ final class Control {
         return r;
     }
 
-    private static void points(Set<Integer> r, RailCarriage railCarriage, boolean near) {
-        if (railCarriage == null || railCarriage.graph() == null || !map.graphs.contains(railCarriage.graph().id)) {
+    private static void points(Set<Integer> r, RailCarriage bogie, boolean near) {
+        if (bogie == null || bogie.graph() == null || !map.graphs.contains(bogie.graph().id)) {
             return;
         }
-        map.items(r, railCarriage.leading(), near);
-        map.items(r, railCarriage.trailing(), near);
+        map.items(r, bogie.leading(), near);
+        map.items(r, bogie.trailing(), near);
     }
 
     private static void place(DispatchData data, TrainRec t) {
@@ -879,9 +879,9 @@ final class Control {
                 if (b < TrackMap.RES) {
                     TrainRec by = beside(t, b);
                     if (by == null) {
-                        journal.addTrain(id, owner, len, turns, map.net.berths.get(b).name(), end(train, b));
+                        journal.addTrain(id, owner, len, turns, map.net.berths.get(b).name(), end(train));
                     } else {
-                        journal.beside(id, owner, len, turns, map.net.berths.get(b).name(), end(train, b),
+                        journal.beside(id, owner, len, turns, map.net.berths.get(b).name(), end(train),
                                 middle(train, b) > middle(Loco.train(by.train), b) ? 1 : 0);
                     }
                     if (head != null) journal.front(id, head.front(map.cluster(b)), mild);
@@ -1206,7 +1206,7 @@ final class Control {
         return sum / Math.max(1, n);
     }
 
-    private static int end(SableTrain car, int berth) {
+    private static int end(SableTrain car) {
         return heading(car) >= 0 ? 0 : 1;
     }
 
@@ -1291,8 +1291,8 @@ final class Control {
     private static List<Net.Leg> saved(TrainRec train) {
         if (train.legs.isEmpty()) return null;
         List<Net.Leg> r = new ArrayList<>();
-        for (LegRec legRec : train.legs) {
-            Net.Leg leg = find(legRec);
+        for (LegRec rec : train.legs) {
+            Net.Leg leg = find(rec);
             if (leg == null) return null;
             r.add(leg);
         }
@@ -1303,13 +1303,13 @@ final class Control {
         return train.legs.isEmpty() ? null : find(train.legs.get(train.legs.size() - 1));
     }
 
-    private static Net.Leg find(LegRec legRec) {
+    private static Net.Leg find(LegRec rec) {
         for (Net.Leg leg : map.net.legs) {
-            if (map.net.berths.get(leg.from()).name().equals(legRec.from())
-                    && map.net.berths.get(leg.to()).name().equals(legRec.to()) && past(leg).equals(legRec.past())
-                    && (legRec.out() < 0 || legRec.out() == leg.fromEnd())) {
+            if (map.net.berths.get(leg.from()).name().equals(rec.from())
+                    && map.net.berths.get(leg.to()).name().equals(rec.to()) && past(leg).equals(rec.past())
+                    && (rec.out() < 0 || rec.out() == leg.fromEnd())) {
                 for (TrackMap.Mark mark : map.ways.get(leg.idx()).marks()) {
-                    if (mark.id().equals(legRec.station())) return leg;
+                    if (mark.id().equals(rec.station())) return leg;
                 }
             }
         }
@@ -1381,8 +1381,8 @@ final class Control {
     private static void rails(TrainRec t) {
         Set<Long> r = new HashSet<>();
         PULL.remove(t.train);
-        for (LegRec legRec : t.legs) {
-            Net.Leg leg = find(legRec);
+        for (LegRec rec : t.legs) {
+            Net.Leg leg = find(rec);
             if (leg == null) continue;
             TrackMap.Way way = map.ways.get(leg.idx());
             if (way.pull() == null) {
@@ -1769,7 +1769,7 @@ final class Control {
         r.stop = 0;
         if (r.every == 0 && --r.left <= 0) {
             t.run = null;
-            if (r.then == 1) Build.stow(data, t, r.wagons);
+            if (r.then == 1) Build.stow(data, t);
         } else {
             if (r.every == 0) Rescue.again(t);
             trip(data, t);
@@ -1905,13 +1905,13 @@ final class Control {
         TrainRec t = data.trains.get(UUID.fromString(permit.train()));
         SableTrain train = Loco.train(t.train);
         String wanted = t.run == null ? null : t.run.stops.get(t.run.stop);
-        LegRec legRec = rec(permit.leg(), wanted);
+        LegRec next = rec(permit.leg(), wanted);
         boolean first = t.legs.isEmpty();
         if (first) t.dir = 0;
         t.turned = false;
         t.more = 0;
 
-        t.legs.add(legRec);
+        t.legs.add(next);
         Board.granted(t, map.net, permit.leg(), first, now);
         t.move = UUID.randomUUID();
         data.setDirty();
@@ -1921,9 +1921,9 @@ final class Control {
         items.addAll(more.subList(1, more.size()));
         if (Double.isNaN(at)) at = Shunt.level(t, permit.leg(), Sort.stop(t, permit.leg()));
         if (Double.isNaN(at)) {
-            Dock.aim(data, map, t, train, permit.leg(), legRec.station(), ahead(train, permit.leg()));
+            Dock.aim(data, map, t, train, permit.leg(), next.station(), ahead(train, permit.leg()));
         } else {
-            t.aim = legRec.station();
+            t.aim = next.station();
             t.aimAt = at;
             t.aimCar = null;
             t.aimKey = "";

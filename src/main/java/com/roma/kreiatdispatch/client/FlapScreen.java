@@ -59,33 +59,33 @@ final class FlapScreen {
         ALL.add(this);
     }
 
-    static FlapScreen of(FlapEntity flapEntity) {
-        int k = flapEntity.fine(), w = (flapEntity.wide() * 32 - 8) * k, h = (flapEntity.high() * 32 - 8) * k;
-        FlapScreen flapScreen = flapEntity.screen instanceof FlapScreen o && o.w == w && o.h == h && o.fine == k
+    static FlapScreen of(FlapEntity flap) {
+        int k = flap.fine(), w = (flap.wide() * 32 - 8) * k, h = (flap.high() * 32 - 8) * k;
+        FlapScreen board = flap.screen instanceof FlapScreen o && o.w == w && o.h == h && o.fine == k
                 && ALL.contains(o) ? o : new FlapScreen(w, h, k);
-        flapEntity.screen = flapScreen;
-        flapScreen.seen = System.nanoTime();
-        flapScreen.speed = Math.abs(flapEntity.getSpeed());
-        flapScreen.at = Vec3.atCenterOf(flapEntity.getBlockPos());
-        if (flapScreen.speed > 0 || flapScreen.drawn == null) flapScreen.aim(flapEntity);
-        return flapScreen;
+        flap.screen = board;
+        board.seen = System.nanoTime();
+        board.speed = Math.abs(flap.getSpeed());
+        board.at = Vec3.atCenterOf(flap.getBlockPos());
+        if (board.speed > 0 || board.drawn == null) board.aim(flap);
+        return board;
     }
 
     static void tick() {
         for (Iterator<FlapScreen> it = ALL.iterator(); it.hasNext();) {
-            FlapScreen flapScreen = it.next();
-            if (System.nanoTime() - flapScreen.seen > 10_000_000_000L) {
+            FlapScreen screen = it.next();
+            if (System.nanoTime() - screen.seen > 10_000_000_000L) {
                 it.remove();
-                Minecraft.getInstance().getTextureManager().release(flapScreen.id);
+                Minecraft.getInstance().getTextureManager().release(screen.id);
             } else {
-                flapScreen.flip();
+                screen.flip();
             }
         }
     }
 
     static void forget() {
-        for (FlapScreen flapScreen : ALL) {
-            Minecraft.getInstance().getTextureManager().release(flapScreen.id);
+        for (FlapScreen screen : ALL) {
+            Minecraft.getInstance().getTextureManager().release(screen.id);
         }
         ALL.clear();
     }
@@ -95,15 +95,15 @@ final class FlapScreen {
         return look;
     }
 
-    private void aim(FlapEntity flapEntity) {
-        var level = flapEntity.getLevel();
+    private void aim(FlapEntity flap) {
+        var level = flap.getLevel();
         long day = Math.floorMod(level.getDayTime() + 6000, 24000);
         String t = String.format(Locale.ROOT, "%02d:%d0", day / 1000, day % 1000 * 6 / 1000);
-        if (flapEntity.ink() == drawn && t.equals(clock) && fonts == Pixels.version) return;
-        drawn = flapEntity.ink();
+        if (flap.ink() == drawn && t.equals(clock) && fonts == Pixels.version) return;
+        drawn = flap.ink();
         clock = t;
         fonts = Pixels.version;
-        FlapEntity.Mode m = flapEntity.mode();
+        FlapEntity.Mode m = flap.mode();
         boolean words = m == FlapEntity.Mode.TIMES || m == FlapEntity.Mode.PLACE || m == FlapEntity.Mode.STOCK
                 || m == FlapEntity.Mode.TRAINS;
         if (words != plain || step.length == 0) {
@@ -117,14 +117,11 @@ final class FlapScreen {
         List<int[]> busy = new ArrayList<>();
         for (Ink k : drawn) {
             switch(k.kind()) {
-                case Ink.LINE ->
-                    line(k.x(), k.y(), k.a(), k.b(), k.color(), fine);
-                case Ink.THICK ->
-                    line(k.x(), k.y(), k.a(), k.b(), k.color(), 2 * fine);
-                case Ink.BOX ->
-                    {
-                        box(k.x(), k.y(), k.a(), k.b(), k.color());
-                    }
+                case Ink.LINE -> line(k.x(), k.y(), k.a(), k.b(), k.color(), fine);
+                case Ink.THICK -> line(k.x(), k.y(), k.a(), k.b(), k.color(), 2 * fine);
+                case Ink.BOX -> {
+                    box(k.x(), k.y(), k.a(), k.b(), k.color());
+                }
                 default ->
                     {}
             }
@@ -286,8 +283,8 @@ final class FlapScreen {
 
     private void upload() {
         dirty = false;
-        NativeImage nativeImage = texture.getPixels();
-        if (nativeImage == null) return;
+        NativeImage image = texture.getPixels();
+        if (image == null) return;
         int cols = (w + cw - 1) / cw;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
@@ -297,7 +294,7 @@ final class FlapScreen {
                 if (step[y / ch * cols + x / cw] > 0 && y % ch == (plain ? 4 : ch / 2)) {
                     v = (v >> 1) & 0x7F7F7F;
                 }
-                nativeImage.setPixelRGBA(x, y, 0xFF000000 | (v & 255) << 16 | v & 0xFF00 | v >> 16 & 255);
+                image.setPixelRGBA(x, y, 0xFF000000 | (v & 255) << 16 | v & 0xFF00 | v >> 16 & 255);
             }
         }
         texture.upload();
@@ -343,13 +340,13 @@ final class FlapScreen {
                 }
                 TextureUtil.prepareImage(getId(), most, n, n);
                 for (int l = 0; l <= most; l++, n /= 2) {
-                    try (NativeImage nativeImage = new NativeImage(n, n, false)) {
+                    try (NativeImage image = new NativeImage(n, n, false)) {
                         for (int y = 0; y < n; y++) {
                             for (int x = 0; x < n; x++) {
-                                nativeImage.setPixelRGBA(x, y, (int) Math.round(a[y * n + x] * 255) << 24 | 0x0A0808);
+                                image.setPixelRGBA(x, y, (int) Math.round(a[y * n + x] * 255) << 24 | 0x0A0808);
                             }
                         }
-                        nativeImage.upload(l, 0, 0, 0, 0, n, n, true, true, false, false);
+                        image.upload(l, 0, 0, 0, 0, n, n, true, true, false, false);
                     }
                     if (n == 1) break;
                     double[] b = new double[n * n / 4];
@@ -398,19 +395,19 @@ final class FlapScreen {
                     if (!o.get("type").getAsString().endsWith("bitmap")) continue;
                     ResourceLocation id = ResourceLocation.parse(o.get("file").getAsString());
                     try (var is = rm.open(id.withPrefix("textures/"));
-                        NativeImage nativeImage = NativeImage.read(is)) {
+                        NativeImage image = NativeImage.read(is)) {
                         var rows = o.getAsJsonArray("chars");
                         int tall = o.has("height") ? o.get("height").getAsInt() : 8, up = o.get("ascent").getAsInt();
                         for (int j = 0; j < rows.size(); j++) {
                             int[] cs = rows.get(j).getAsString().codePoints().toArray();
-                            int gw = nativeImage.getWidth() / cs.length, gh = nativeImage.getHeight() / rows.size();
+                            int gw = image.getWidth() / cs.length, gh = image.getHeight() / rows.size();
                             for (int i = 0; i < cs.length; i++) {
                                 if (cs[i] != 0 && !r.containsKey(cs[i])) {
                                     int n = Math.max(1, gw * tall / gh), wide = 0;
                                     long[] px = new long[tall];
                                     for (int y = 0; y < tall; y++) {
                                         for (int x = 0; x < n; x++) {
-                                            if ((nativeImage.getPixelRGBA(i * gw + x * gw / n + gw / n / 2,
+                                            if ((image.getPixelRGBA(i * gw + x * gw / n + gw / n / 2,
                                                     j * gh + y * gh / tall + gh / tall / 2) >>> 24) > 100) {
                                                 px[y] |= 1L << x;
                                                 wide = Math.max(wide, x + 1);

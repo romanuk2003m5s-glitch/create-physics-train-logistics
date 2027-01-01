@@ -170,6 +170,7 @@ public final class Machinist extends PathfinderMob {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
     public boolean canBeAffected(MobEffectInstance effect) {
         return false;
     }

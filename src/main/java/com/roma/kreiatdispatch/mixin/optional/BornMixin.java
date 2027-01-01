@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public class BornMixin {
 
     @Inject(method = "register", at = @At("TAIL"))
-    private static void kreiat$born(SableTrain car, CallbackInfo callbackInfo) {
+    private static void kreiat$born(SableTrain car, CallbackInfo info) {
         Builder.born(car);
     }
 

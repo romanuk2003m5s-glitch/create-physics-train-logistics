@@ -366,9 +366,9 @@ public final class Needs {
         }
 
         private void cross(Cluster track) {
-            for (Object[] x : track.seg.crossings) {
-                if ((double) x[0] > track.lo - 6 && (double) x[0] < track.hi + 6) {
-                    add(track.seg, CROSS, say("cross"), say("cross.text", track.place), track.seg.pos((double) x[0]),
+            for (TrackMap.Crossing x : track.seg.crossings) {
+                if (x.at() > track.lo - 6 && x.at() < track.hi + 6) {
+                    add(track.seg, CROSS, say("cross"), say("cross.text", track.place), track.seg.pos(x.at()),
                             List.of(), List.of());
                     return;
                 }

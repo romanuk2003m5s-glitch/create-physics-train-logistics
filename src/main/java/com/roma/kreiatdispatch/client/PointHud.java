@@ -122,11 +122,11 @@ final class PointHud {
     private static void look(GuiGraphics graphics) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.options.hideGui || Pointer.held(mc.player).isEmpty()
-                || !(mc.hitResult instanceof BlockHitResult blockHitResult)
-                || blockHitResult.getType() != HitResult.Type.BLOCK) {
+                || !(mc.hitResult instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }
-        BlockPos pos = blockHitResult.getBlockPos();
+        BlockPos pos = hit.getBlockPos();
         List<Component> l = new ArrayList<>();
         for (Wire.Spot spot : spots) {
             boolean on = spot.dock().isPresent() && spot.dock().get().equals(pos);

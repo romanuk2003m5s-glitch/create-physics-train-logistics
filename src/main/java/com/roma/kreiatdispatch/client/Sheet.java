@@ -471,10 +471,10 @@ abstract class Sheet extends Panel {
         }
     }
 
-    static void frame(GuiGraphics graphics, AbstractWidget abstractWidget) {
+    static void frame(GuiGraphics graphics, AbstractWidget widget) {
         for (int i = 1; i <= 2; i++) {
-            graphics.renderOutline(abstractWidget.getX() - i, abstractWidget.getY() - i,
-                    abstractWidget.getWidth() + 2 * i, abstractWidget.getHeight() + 2 * i, Skin.WARN);
+            graphics.renderOutline(widget.getX() - i, widget.getY() - i,
+                    widget.getWidth() + 2 * i, widget.getHeight() + 2 * i, Skin.WARN);
         }
     }
 }

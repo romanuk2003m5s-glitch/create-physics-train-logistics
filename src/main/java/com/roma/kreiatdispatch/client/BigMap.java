@@ -21,7 +21,7 @@ public final class BigMap {
             tip = null;
             Skin.hint(post.getGuiGraphics(), Minecraft.getInstance().font, l, post.getMouseX(), post.getMouseY());
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut loggingOut) -> {
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             asked = false;
             tip = null;
         });
@@ -54,7 +54,7 @@ public final class BigMap {
         if (t == null) return false;
         List<Component> l = new ArrayList<>();
         l.add(Component.literal(t.name()));
-        l.addAll(MapScreen.about(Minecraft.getInstance().font, t, t.speed()));
+        l.addAll(MapScreen.about(t, t.speed()));
         tip = l;
         return true;
     }

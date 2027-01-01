@@ -125,63 +125,53 @@ final class NeedScreen extends Sheet {
     private static void picture(GuiGraphics graphics, Need need, int x, int y) {
         double[][] old = {}, fresh = {};
         switch(need.kind()) {
-            case Needs.SIDING ->
-                {
-                    old = new double[][] {{2, 13, 40, 13}};
-                    fresh = new double[][] {{6, 13, 13, 5, 29, 5, 36, 13}};
+            case Needs.SIDING -> {
+                old = new double[][] {{2, 13, 40, 13}};
+                fresh = new double[][] {{6, 13, 13, 5, 29, 5, 36, 13}};
+            }
+            case Needs.BYPASS -> {
+                old = new double[][] {{2, 13, 38, 13}, {38, 9, 38, 17}};
+                fresh = new double[][] {{5, 13, 12, 5, 25, 5, 32, 13}};
+            }
+            case Needs.YARD -> {
+                old = new double[][] {{2, 9, 40, 9}};
+                fresh = new double[][] {{5, 9, 12, 2, 30, 2, 37, 9}, {5, 9, 12, 16, 30, 16, 37, 9}};
+            }
+            case Needs.LINK -> {
+                old = new double[][] {{2, 4, 40, 4}, {2, 14, 40, 14}};
+                fresh = new double[][] {{13, 4, 28, 14}};
+            }
+            case Needs.RING -> {
+                old = new double[][] {{2, 9, 13, 9}};
+                double[] c = new double[36];
+                c[0] = c[34] = 14;
+                c[1] = c[35] = 9;
+                for (int i = 1; i < 17; i++) {
+                    double a = Math.toRadians(150 - (i - 1) * 20);
+                    c[2 * i] = 29 + 8 * Math.cos(a);
+                    c[2 * i + 1] = 9 + 8 * Math.sin(a);
                 }
-            case Needs.BYPASS ->
-                {
-                    old = new double[][] {{2, 13, 38, 13}, {38, 9, 38, 17}};
-                    fresh = new double[][] {{5, 13, 12, 5, 25, 5, 32, 13}};
-                }
-            case Needs.YARD ->
-                {
-                    old = new double[][] {{2, 9, 40, 9}};
-                    fresh = new double[][] {{5, 9, 12, 2, 30, 2, 37, 9}, {5, 9, 12, 16, 30, 16, 37, 9}};
-                }
-            case Needs.LINK ->
-                {
-                    old = new double[][] {{2, 4, 40, 4}, {2, 14, 40, 14}};
-                    fresh = new double[][] {{13, 4, 28, 14}};
-                }
-            case Needs.RING ->
-                {
-                    old = new double[][] {{2, 9, 13, 9}};
-                    double[] c = new double[36];
-                    c[0] = c[34] = 14;
-                    c[1] = c[35] = 9;
-                    for (int i = 1; i < 17; i++) {
-                        double a = Math.toRadians(150 - (i - 1) * 20);
-                        c[2 * i] = 29 + 8 * Math.cos(a);
-                        c[2 * i + 1] = 9 + 8 * Math.sin(a);
-                    }
-                    fresh = new double[][] {c};
-                }
-            case Needs.SHORT ->
-                {
-                    old = new double[][] {{2, 9, 26, 9}, {26, 5, 26, 13}};
-                    fresh = new double[][] {{30, 9, 40, 9}};
-                }
-            case Needs.TIGHT ->
-                {
-                    old = new double[][] {{2, 11, 40, 11}};
-                    fresh = new double[][] {{19, 4, 23, 4}, {19, 6, 23, 6}};
-                }
-            case Needs.WAGON, Needs.OFF ->
-                {
-                    old = new double[][] {{2, 13, 40, 13}, {26, 13, 38, 4}};
-                    double t = need.kind() == Needs.OFF ? 3 : 0;
-                    fresh = new double[][] {{14, 10 - t, 28, 10}, {14, 5 - t, 28, 5}, {14, 5 - t, 14, 10 - t},
-                            {28, 5, 28, 10}};
-                }
-            case Needs.APART ->
-                {
-                    old = new double[][] {{2, 9, 14, 9}, {28, 9, 40, 9}};
-                    fresh = new double[][] {{19, 9, 23, 9}};
-                }
-            default ->
-                old = new double[][] {{2, 9, 40, 9}, {21, 1, 21, 17}};
+                fresh = new double[][] {c};
+            }
+            case Needs.SHORT -> {
+                old = new double[][] {{2, 9, 26, 9}, {26, 5, 26, 13}};
+                fresh = new double[][] {{30, 9, 40, 9}};
+            }
+            case Needs.TIGHT -> {
+                old = new double[][] {{2, 11, 40, 11}};
+                fresh = new double[][] {{19, 4, 23, 4}, {19, 6, 23, 6}};
+            }
+            case Needs.WAGON, Needs.OFF -> {
+                old = new double[][] {{2, 13, 40, 13}, {26, 13, 38, 4}};
+                double t = need.kind() == Needs.OFF ? 3 : 0;
+                fresh = new double[][] {{14, 10 - t, 28, 10}, {14, 5 - t, 28, 5}, {14, 5 - t, 14, 10 - t},
+                        {28, 5, 28, 10}};
+            }
+            case Needs.APART -> {
+                old = new double[][] {{2, 9, 14, 9}, {28, 9, 40, 9}};
+                fresh = new double[][] {{19, 9, 23, 9}};
+            }
+            default -> old = new double[][] {{2, 9, 40, 9}, {21, 1, 21, 17}};
         }
         MapScreen.Pen pen = new MapScreen.Pen(graphics);
         for (double[] l : old) {

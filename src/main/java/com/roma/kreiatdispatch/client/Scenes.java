@@ -162,13 +162,13 @@ public final class Scenes implements PonderPlugin {
     private final Demo menu = new Demo();
 
     private void act(Consumer<Demo> c) {
-        s.addInstruction((PonderScene ponderScene) -> menu.with(() -> c.accept(menu)));
+        s.addInstruction((PonderScene scene) -> menu.with(() -> c.accept(menu)));
     }
 
     private void menu(Supplier<Screen> first) {
-        s.addInstruction((PonderScene ponderScene) -> {
+        s.addInstruction((PonderScene scene) -> {
             menu.start();
-            ponderScene.addElement(menu);
+            scene.addElement(menu);
             menu.with(() -> menu.open(first.get()));
         });
         s.idle(12);
@@ -205,8 +205,8 @@ public final class Scenes implements PonderPlugin {
         s.idle(14);
     }
 
-    private void box(PonderPalette ponderPalette, Selection what, int ticks) {
-        s.overlay().showOutline(ponderPalette, what, what, ticks);
+    private void box(PonderPalette color, Selection what, int ticks) {
+        s.overlay().showOutline(color, what, what, ticks);
     }
 
     private void show(int x, int y, int z, int a, int b, int c, Direction from) {

@@ -31,23 +31,23 @@ final class CrewModel extends HierarchicalModel<Machinist> {
                 CubeListBuilder.create().texOffs(0, 0).addBox(-4, -10, -4, 8, 10, 8), PartPose.ZERO);
         head.addOrReplaceChild("nose", CubeListBuilder.create().texOffs(24, 0).addBox(-1, -1, -6, 2, 4, 2),
                 PartPose.offset(0, -2, 0));
-        PartDefinition partDefinition = root.addOrReplaceChild("clothes", CubeListBuilder.create()
+        PartDefinition part = root.addOrReplaceChild("clothes", CubeListBuilder.create()
                 .texOffs(0, 0)
                 .addBox(-4, 0, -3, 8, 12, 6)
                 .texOffs(28, 0)
                 .addBox(-4, 0, -3, 8, 14, 6, new CubeDeformation(0.3f)), PartPose.ZERO);
-        partDefinition.addOrReplaceChild("right_arm",
+        part.addOrReplaceChild("right_arm",
                 CubeListBuilder.create().texOffs(0, 20).addBox(-3, -2, -2, 4, 12, 4), PartPose.offset(-5, 2, 0));
-        partDefinition.addOrReplaceChild("left_arm",
+        part.addOrReplaceChild("left_arm",
                 CubeListBuilder.create().texOffs(0, 20).mirror().addBox(-1, -2, -2, 4, 12, 4),
                 PartPose.offset(5, 2, 0));
-        PartDefinition stand = partDefinition.addOrReplaceChild("stand", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition stand = part.addOrReplaceChild("stand", CubeListBuilder.create(), PartPose.ZERO);
         stand.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(0, 36).addBox(-2, 0, -2, 4, 12, 4),
                 PartPose.offset(-2, 12, 0));
         stand.addOrReplaceChild("left_leg",
                 CubeListBuilder.create().texOffs(0, 36).mirror().addBox(-2, 0, -2, 4, 12, 4),
                 PartPose.offset(2, 12, 0));
-        PartDefinition sit = partDefinition.addOrReplaceChild("sit", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition sit = part.addOrReplaceChild("sit", CubeListBuilder.create(), PartPose.ZERO);
         for (int side = -1; side <= 1; side += 2) {
             CubeListBuilder leg = CubeListBuilder.create()
                     .mirror(side > 0)

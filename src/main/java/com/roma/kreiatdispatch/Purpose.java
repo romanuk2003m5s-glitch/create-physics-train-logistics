@@ -49,7 +49,7 @@ public final class Purpose {
         ResourceLocation id = ResourceLocation.parse(good.substring(good.indexOf(':') + 1));
         String p = id.getPath();
         if (good.startsWith("fluid:")) {
-            Set<String> t = tags(BuiltInRegistries.FLUID.get(id).builtInRegistryHolder());
+            Set<String> t = tags(BuiltInRegistries.FLUID.wrapAsHolder(BuiltInRegistries.FLUID.get(id)));
             if (p.contains("diesel") || t.contains("c:diesel")) return "diesel";
             if (p.contains("gasoline") || p.contains("petrol") && !p.contains("petroleum")
                     || t.contains("c:gasoline")) {
@@ -61,7 +61,7 @@ public final class Purpose {
             return p.equals("lava") ? "lava" : p.equals("water") ? "water" : "fluid";
         }
         var item = BuiltInRegistries.ITEM.get(id);
-        Set<String> t = tags(item.builtInRegistryHolder());
+        Set<String> t = tags(BuiltInRegistries.ITEM.wrapAsHolder(item));
         if (any(t, "c:ores", "c:raw_materials", "c:storage_blocks/raw", "create:crushed_raw") || p.endsWith("_ore")
                 || p.startsWith("raw_") || p.startsWith("crushed_raw")) {
             return "ore";

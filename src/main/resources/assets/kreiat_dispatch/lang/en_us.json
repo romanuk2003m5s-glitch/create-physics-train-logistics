@@ -172,7 +172,6 @@
   "kreiat_dispatch.why.too_long": "Too long for the track I am on",
   "kreiat_dispatch.why.no_station": "A station of this trip no longer exists",
   "kreiat_dispatch.reason.none": "getting clearance",
-  "kreiat_dispatch.reason.not_checked": "checking where the trains are",
   "kreiat_dispatch.reason.track_busy": "the track is occupied",
   "kreiat_dispatch.reason.track_busy.by": "the track is occupied by %s",
   "kreiat_dispatch.reason.oncoming": "oncoming train",

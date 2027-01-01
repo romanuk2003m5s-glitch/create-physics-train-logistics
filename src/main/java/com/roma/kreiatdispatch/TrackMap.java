@@ -40,12 +40,18 @@ final class TrackMap {
         }
     }
 
+    /** Rails that cross without joining. */
+    record Crossing(double at, String name) {}
+
+    /** From the nose to the station: which way to go, the rails ahead and the same with the rail under the nose. */
+    record Route(int way, List<Couple<TrackNode>> ahead, List<Couple<TrackNode>> rails) {}
+
     static final class Seg {
         final List<TrackNode> nodes = new ArrayList<>();
         final List<Double> at = new ArrayList<>();
         final List<Cluster> clusters = new ArrayList<>();
         final List<double[]> walls = new ArrayList<>();
-        final List<Object[]> crossings = new ArrayList<>();
+        final List<Crossing> crossings = new ArrayList<>();
         final List<Mark> marks = new ArrayList<>();
         String[] line;
         TrackGraph graph;
@@ -153,9 +159,9 @@ final class TrackMap {
                 x += (station.id.hashCode() * 31L + station.name.hashCode()) * 31 + Double.hashCode(station.position)
                         + (station.assembling ? 1 : 0);
             }
-            for (SignalBoundary signalBoundary : graph.getPoints(EdgePointType.SIGNAL)) {
-                x += signalBoundary.id.hashCode() * 17L + (signalBoundary.blockEntities.get(true).isEmpty() ? 1 : 0)
-                        + (signalBoundary.blockEntities.get(false).isEmpty() ? 2 : 0);
+            for (SignalBoundary signal : graph.getPoints(EdgePointType.SIGNAL)) {
+                x += signal.id.hashCode() * 17L + (signal.blockEntities.get(true).isEmpty() ? 1 : 0)
+                        + (signal.blockEntities.get(false).isEmpty() ? 2 : 0);
             }
             h += x * 1000003L;
         }
@@ -189,10 +195,10 @@ final class TrackMap {
             for (String n : seg.line) net.res(n);
             net.res("J" + at(seg.end(-1)));
             net.res("J" + at(seg.end(1)));
-            for (Object[] x : seg.crossings) {
-                net.res((String) x[1]);
+            for (Crossing x : seg.crossings) {
+                net.res(x.name);
                 for (Cluster track : seg.clusters) {
-                    if ((double) x[0] > track.lo - 6 && (double) x[0] < track.hi + 6) {
+                    if (x.at > track.lo - 6 && x.at < track.hi + 6) {
                         notes.add("track '" + track.place + "' is a crossing: a parked train would block it");
                     }
                 }
@@ -269,7 +275,7 @@ final class TrackMap {
             seg.at.add(off + edge.getLength());
             if (edge.getEdgeData().hasIntersections()) {
                 for (TrackEdgeIntersection i : edge.getEdgeData().getIntersections()) {
-                    seg.crossings.add(new Object[] {off + i.location, "X" + i.id});
+                    seg.crossings.add(new Crossing(off + i.location, "X" + i.id));
                 }
             }
             if (b == from || breaks(g, b)) break;
@@ -312,8 +318,8 @@ final class TrackMap {
                 r.add(c.idx);
             }
         }
-        for (Object[] o : g.crossings) {
-            if (((double) o[0] - spot.at) * spot.sense > 0) r.add(RES + net.res((String) o[1]));
+        for (Crossing x : g.crossings) {
+            if ((x.at - spot.at) * spot.sense > 0) r.add(RES + net.res(x.name));
         }
         r.add(RES + net.res("J" + at(g.end(spot.sense))));
         return r;
@@ -353,12 +359,12 @@ final class TrackMap {
     }
 
     private void points(TrackGraph graph) {
-        for (SignalBoundary signalBoundary : graph.getPoints(EdgePointType.SIGNAL)) {
-            TrackNode node = graph.locateNode(signalBoundary.edgeLocation.getFirst()),
-                    b = graph.locateNode(signalBoundary.edgeLocation.getSecond());
-            Spot p = node == null || b == null ? null : spot(node, b, signalBoundary.position);
+        for (SignalBoundary signal : graph.getPoints(EdgePointType.SIGNAL)) {
+            TrackNode node = graph.locateNode(signal.edgeLocation.getFirst()),
+                    b = graph.locateNode(signal.edgeLocation.getSecond());
+            Spot p = node == null || b == null ? null : spot(node, b, signal.position);
             if (p == null) continue;
-            boolean ab = signalBoundary.canNavigateVia(b), ba = signalBoundary.canNavigateVia(node);
+            boolean ab = signal.canNavigateVia(b), ba = signal.canNavigateVia(node);
             p.seg.walls.add(new double[] {p.at, (p.sense > 0 ? ab : ba) ? 1 : 0, (p.sense > 0 ? ba : ab) ? 1 : 0});
         }
         for (GlobalStation station : graph.getPoints(EdgePointType.STATION)) {
@@ -860,13 +866,13 @@ final class TrackMap {
     }
 
     private static void cross(List<Object> names, Seg seg) {
-        for (Object[] x : seg.crossings) names.add(x[1]);
+        for (Crossing x : seg.crossings) names.add(x.name);
     }
 
-    void under(Set<Long> r, RailCarriage railCarriage) {
-        if (railCarriage == null) return;
-        for (TravellingPoint p : new TravellingPoint[] {railCarriage.leading(), railCarriage.seedPoint(),
-                railCarriage.trailing()}) {
+    void under(Set<Long> r, RailCarriage bogie) {
+        if (bogie == null) return;
+        for (TravellingPoint p : new TravellingPoint[] {bogie.leading(), bogie.seedPoint(),
+                bogie.trailing()}) {
             Spot s = p == null || p.node1 == null || p.node2 == null ? null : spot(p.node1, p.node2, p.position);
             if (s != null) add(r, s.seg);
         }
@@ -904,8 +910,8 @@ final class TrackMap {
         if (near) {
             if (spot.at < g.clear[0]) out.add(RES + net.res("J" + at(g.end(-1))));
             if (g.len() - spot.at < g.clear[1]) out.add(RES + net.res("J" + at(g.end(1))));
-            for (Object[] x : g.crossings) {
-                if (Math.abs((double) x[0] - spot.at) < OVERHANG + 4) out.add(RES + net.res((String) x[1]));
+            for (Crossing x : g.crossings) {
+                if (Math.abs(x.at - spot.at) < OVERHANG + 4) out.add(RES + net.res(x.name));
             }
         }
     }
@@ -966,8 +972,7 @@ final class TrackMap {
         return null;
     }
 
-    static Object[] route(TrackGraph graph, TravellingPoint nose, GlobalStation station, Set<Long> allowed,
-            int heading) {
+    static Route route(TrackGraph graph, TravellingPoint nose, GlobalStation station, Set<Long> allowed, int heading) {
         TrackNode node = graph.locateNode(station.edgeLocation.getFirst()),
                 b = graph.locateNode(station.edgeLocation.getSecond());
         if (node == null || b == null) return null;
@@ -987,7 +992,7 @@ final class TrackMap {
                     if (x.prev != null) r.addFirst(Couple.create(x.from, x.to));
                     all.add(0, Couple.create(x.from, x.to));
                 }
-                return new Object[] {w.dir, r, all};
+                return new Route(w.dir, r, all);
             }
             if (!seen.add((long) w.from.getNetId() << 32 | w.to.getNetId())) continue;
             TrackEdge in = graph.getConnectionsFrom(w.from).get(w.to);

@@ -28,13 +28,17 @@ import net.minecraft.world.phys.Vec3;
 public final class FlapEntity extends KineticBlockEntity {
 
     public enum Mode implements INamedIconOptions {
-        TIMES(AllIcons.I_VIEW_SCHEDULE), SCHEME(AllIcons.I_SCHEMATIC), GRAPH(AllIcons.I_FOLLOW_DIAGONAL),
-                PLACE(AllIcons.I_HOUR_HAND_FIRST), STOCK(AllIcons.I_TOOLBOX), TRAINS(AllIcons.I_CART_ROTATE);
+        TIMES(AllIcons.I_VIEW_SCHEDULE),
+        SCHEME(AllIcons.I_SCHEMATIC),
+        GRAPH(AllIcons.I_FOLLOW_DIAGONAL),
+        PLACE(AllIcons.I_HOUR_HAND_FIRST),
+        STOCK(AllIcons.I_TOOLBOX),
+        TRAINS(AllIcons.I_CART_ROTATE);
 
         private final AllIcons icon;
 
-        Mode(AllIcons allIcons) {
-            icon = allIcons;
+        Mode(AllIcons icon) {
+            this.icon = icon;
         }
 
         @Override
@@ -111,13 +115,13 @@ public final class FlapEntity extends KineticBlockEntity {
         Side.Area a = area();
         for (int x = 0; x < a.w(); x++) {
             for (int y = 0; y < a.h(); y++) {
-                if (level.getBlockEntity(a.at(x, y)) instanceof FlapEntity flapEntity) {
-                    flapEntity.known = true;
-                    if (flapEntity.mode.value != v) {
-                        flapEntity.mode.value = v;
-                        flapEntity.notifyUpdate();
+                if (level.getBlockEntity(a.at(x, y)) instanceof FlapEntity flap) {
+                    flap.known = true;
+                    if (flap.mode.value != v) {
+                        flap.mode.value = v;
+                        flap.notifyUpdate();
                     }
-                    if (flapEntity.head()) flapEntity.draw();
+                    if (flap.head()) flap.draw();
                 }
             }
         }
@@ -127,7 +131,7 @@ public final class FlapEntity extends KineticBlockEntity {
         return link;
     }
 
-    void link(GlobalPos globalPos) {
+    void link(GlobalPos spot) {
         Set<BlockPos> all = new LinkedHashSet<>(List.of(getBlockPos()));
         ArrayDeque<BlockPos> next = new ArrayDeque<>(all);
         while (!next.isEmpty() && all.size() < Side.MOST * Side.MOST) {
@@ -140,15 +144,15 @@ public final class FlapEntity extends KineticBlockEntity {
             }
         }
         for (BlockPos pos : all) {
-            if (level.getBlockEntity(pos) instanceof FlapEntity flapEntity) {
-                flapEntity.link = globalPos;
-                flapEntity.area = null;
-                flapEntity.setChanged();
+            if (level.getBlockEntity(pos) instanceof FlapEntity flap) {
+                flap.link = spot;
+                flap.area = null;
+                flap.setChanged();
             }
         }
         for (BlockPos pos : all) {
-            if (level.getBlockEntity(pos) instanceof FlapEntity flapEntity && flapEntity.head()) {
-                flapEntity.draw();
+            if (level.getBlockEntity(pos) instanceof FlapEntity flap && flap.head()) {
+                flap.draw();
             }
         }
     }
@@ -210,10 +214,10 @@ public final class FlapEntity extends KineticBlockEntity {
             known = true;
             for (Direction side : Direction.values()) {
                 if (Side.same(level, getBlockPos().relative(side), getBlockState())
-                        && level.getBlockEntity(getBlockPos().relative(side)) instanceof FlapEntity flapEntity
-                        && flapEntity.known) {
-                    mode.value = flapEntity.mode.value;
-                    if (link == null) link = flapEntity.link;
+                        && level.getBlockEntity(getBlockPos().relative(side)) instanceof FlapEntity flap
+                        && flap.known) {
+                    mode.value = flap.mode.value;
+                    if (link == null) link = flap.link;
                     notifyUpdate();
                     break;
                 }

@@ -44,7 +44,7 @@ final class Shunter {
     }
 
     static boolean tidying(TrainRec train) {
-        if (train == null || !works(train)) return false;
+        if (!works(train)) return false;
         for (Run r = train.run; r != null; r = r.back) {
             if (!r.whom.isEmpty()) return false;
         }
@@ -649,7 +649,7 @@ final class Shunter {
                                 continue;
                             }
                             try {
-                                Build.fits(t, Yard.own(t) + Shunt.len(w), List.of(to.shelf.place));
+                                Build.fits(Yard.own(t) + Shunt.len(w), List.of(to.shelf.place));
                             } catch (CommandSyntaxException error) {
                                 continue;
                             }
@@ -669,7 +669,7 @@ final class Shunter {
                                         continue;
                                     }
                                     try {
-                                        Build.fits(t, t.length + Shunt.len(w), List.of(to.shelf.place));
+                                        Build.fits(t.length + Shunt.len(w), List.of(to.shelf.place));
                                     } catch (CommandSyntaxException error) {
                                         continue;
                                     }

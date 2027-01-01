@@ -134,10 +134,10 @@ final class Guest {
     }
 
     static boolean cap(ServerPlayer player, Entity entity, ItemStack stack) {
-        if (!Hat.is(stack.getItem()) || !drives(entity) || !(entity.getVehicle() instanceof SeatEntity seatEntity)) {
+        if (!Hat.is(stack.getItem()) || !drives(entity) || !(entity.getVehicle() instanceof SeatEntity seat)) {
             return false;
         }
-        if (!(Sable.HELPER.getContaining(entity.level(), seatEntity.blockPosition()) instanceof ServerSubLevel sub)) {
+        if (!(Sable.HELPER.getContaining(entity.level(), seat.blockPosition()) instanceof ServerSubLevel sub)) {
             return false;
         }
         DispatchData data = DispatchData.get(player.server);
@@ -146,7 +146,7 @@ final class Guest {
                 try {
                     String why = Loco.unfit(sub);
                     if (why != null) throw Commands.fail(why.equals("no_controller") ? "cap_car" : why);
-                    Driver who = new Driver((Mob) entity, seatEntity.blockPosition().immutable(),
+                    Driver who = new Driver((Mob) entity, seat.blockPosition().immutable(),
                             stack.copyWithCount(1));
                     TrainRec train = Service.rec(x.id());
                     if (train == null) {

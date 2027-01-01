@@ -52,7 +52,7 @@ final class Picture {
     static void start() {
         Portrait.looks = Picture::accept;
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre pre) -> develop());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut loggingOut) -> forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> forget());
     }
 
     static void fresh() {
@@ -112,13 +112,13 @@ final class Picture {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.setShaderTexture(0, s.shot.getColorTextureId());
         Matrix4f matrix = graphics.pose().last().pose();
-        BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX);
-        bufferBuilder.addVertex(matrix, ax, ay, 0).setUv(s.u0, s.v1);
-        bufferBuilder.addVertex(matrix, ax, by, 0).setUv(s.u0, s.v0);
-        bufferBuilder.addVertex(matrix, bx, by, 0).setUv(s.u1, s.v0);
-        bufferBuilder.addVertex(matrix, bx, ay, 0).setUv(s.u1, s.v1);
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+        buffer.addVertex(matrix, ax, ay, 0).setUv(s.u0, s.v1);
+        buffer.addVertex(matrix, ax, by, 0).setUv(s.u0, s.v0);
+        buffer.addVertex(matrix, bx, by, 0).setUv(s.u1, s.v0);
+        buffer.addVertex(matrix, bx, ay, 0).setUv(s.u1, s.v1);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
         return (int) Math.ceil(s.wide * k);
     }
 
@@ -229,11 +229,11 @@ final class Picture {
         shot.wide = x1 - x0;
         shot.high = y1 - y0;
         int px = (int) Math.max(4, Math.min(PX, 2000 / Math.max(shot.wide, shot.high)));
-        RenderTarget renderTarget = new TextureTarget(Math.max(1, (int) Math.ceil(shot.wide * px)),
+        RenderTarget target = new TextureTarget(Math.max(1, (int) Math.ceil(shot.wide * px)),
                 Math.max(1, (int) Math.ceil(shot.high * px)), true, Minecraft.ON_OSX);
-        renderTarget.setClearColor(0, 0, 0, 0);
-        renderTarget.clear(Minecraft.ON_OSX);
-        renderTarget.bindWrite(true);
+        target.setClearColor(0, 0, 0, 0);
+        target.clear(Minecraft.ON_OSX);
+        target.bindWrite(true);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(x0, x1, y0, y1, -200, 200),
                 VertexSorting.ORTHOGRAPHIC_Z);
@@ -264,19 +264,19 @@ final class Picture {
             RenderSystem.applyModelViewMatrix();
             RenderSystem.restoreProjectionMatrix();
 
-            RenderSystem.bindTexture(renderTarget.getColorTextureId());
+            RenderSystem.bindTexture(target.getColorTextureId());
             GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
             mc.getMainRenderTarget().bindWrite(true);
         }
-        shot.shot = renderTarget;
-        trim(shot, renderTarget);
+        shot.shot = target;
+        trim(shot, target);
     }
 
-    private static void trim(Shot shot, RenderTarget renderTarget) {
-        int w = renderTarget.width, h = renderTarget.height, x0 = w, x1 = -1, y0 = h, y1 = -1;
+    private static void trim(Shot shot, RenderTarget target) {
+        int w = target.width, h = target.height, x0 = w, x1 = -1, y0 = h, y1 = -1;
         try (var image = new NativeImage(w, h, false)) {
-            RenderSystem.bindTexture(renderTarget.getColorTextureId());
+            RenderSystem.bindTexture(target.getColorTextureId());
             image.downloadTexture(0, false);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
@@ -306,6 +306,9 @@ final class Picture {
         shot.v1 = y1 / (float) h;
     }
 
+    /**
+     * Blocks of other mods may fail outside a real world. Such a block is left out, the rest of the wagon is drawn.
+     */
     private static void car(Minecraft mc, Look look, BlockPos base, PoseStack ps, MultiBufferSource.BufferSource out) {
         SchematicLevel level = new SchematicLevel(mc.level);
         for (Cell cell : look.cells()) level.setBlock(cell.at(), cell.state(), 0);

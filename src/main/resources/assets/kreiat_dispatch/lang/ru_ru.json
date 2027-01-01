@@ -172,7 +172,6 @@
   "kreiat_dispatch.why.too_long": "Не помещаюсь на путь, где стою",
   "kreiat_dispatch.why.no_station": "Станции из рейса больше нет",
   "kreiat_dispatch.reason.none": "получаю разрешение",
-  "kreiat_dispatch.reason.not_checked": "проверяю, где стоят поезда",
   "kreiat_dispatch.reason.track_busy": "путь занят",
   "kreiat_dispatch.reason.track_busy.by": "путь занят, там %s",
   "kreiat_dispatch.reason.oncoming": "встречный поезд",

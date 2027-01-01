@@ -41,31 +41,31 @@ final class StationRenderers {
         }
 
         @Override
-        public boolean shouldRenderOffScreen(FlapEntity flapEntity) {
-            return flapEntity.getLevel() != null && flapEntity.head();
+        public boolean shouldRenderOffScreen(FlapEntity flap) {
+            return flap.getLevel() != null && flap.head();
         }
 
         @Override
-        public AABB getRenderBoundingBox(FlapEntity flapEntity) {
-            return flapEntity.getRenderBoundingBox();
+        public AABB getRenderBoundingBox(FlapEntity flap) {
+            return flap.getRenderBoundingBox();
         }
 
         @Override
-        protected void renderSafe(FlapEntity flapEntity, float partial, PoseStack pose, MultiBufferSource buffers,
+        protected void renderSafe(FlapEntity flap, float partial, PoseStack pose, MultiBufferSource buffers,
                 int light, int overlay) {
-            BlockState state = flapEntity.getBlockState();
-            if (flapEntity.getLevel() == null || !(state.getBlock() instanceof Flap)) return;
+            BlockState state = flap.getBlockState();
+            if (flap.getLevel() == null || !(state.getBlock() instanceof Flap)) return;
             Direction side = state.getValue(Flap.HORIZONTAL_FACING);
-            if (!flapEntity.inner()) {
+            if (!flap.inner()) {
                 KineticBlockEntityRenderer.kineticRotationTransform(CachedBuffers.partialFacingVertical(AllPartialModels.SHAFTLESS_COGWHEEL,
                         state, side),
-                        flapEntity, side.getAxis(),
-                        KineticBlockEntityRenderer.getAngleForBe(flapEntity, flapEntity.getBlockPos(), side.getAxis()),
+                        flap, side.getAxis(),
+                        KineticBlockEntityRenderer.getAngleForBe(flap, flap.getBlockPos(), side.getAxis()),
                         light).renderInto(pose, buffers.getBuffer(RenderType.solid()));
             }
-            if (!flapEntity.head()) return;
-            FlapScreen screen = FlapScreen.of(flapEntity);
-            int front = LevelRenderer.getLightColor(flapEntity.getLevel(), flapEntity.getBlockPos().relative(side)),
+            if (!flap.head()) return;
+            FlapScreen screen = FlapScreen.of(flap);
+            int front = LevelRenderer.getLightColor(flap.getLevel(), flap.getBlockPos().relative(side)),
                     lit = LightTexture.pack(Math.max(9, LightTexture.block(front)), LightTexture.sky(front));
             pose.pushPose();
             face(pose, side);
@@ -155,15 +155,15 @@ final class StationRenderers {
                 int light, int overlay) {
             BlockState state = entity.getBlockState();
             if (entity.getLevel() == null || !(state.getBlock() instanceof Dial)) return;
-            AttachFace attachFace = state.getValue(Dial.FACE);
+            AttachFace on = state.getValue(Dial.FACE);
             float day = Math.floorMod(entity.getLevel().getDayTime() + 6000, 24000L) + partial,
                     minute = day % 1000 / 1000 * 360, hour = day % 12000 / 12000 * 360;
             float x = 8 / 16f,
-                    y = (attachFace == AttachFace.FLOOR ? 25 : attachFace == AttachFace.CEILING ? 7.6f : 8) / 16;
+                    y = (on == AttachFace.FLOOR ? 25 : on == AttachFace.CEILING ? 7.6f : 8) / 16;
             for (int side = 0; side < 2; side++) {
                 for (int h = 0; h < 2; h++) {
                     pose.pushPose();
-                    if (attachFace == AttachFace.WALL) {
+                    if (on == AttachFace.WALL) {
                         Direction f = state.getValue(Dial.FACING);
                         pose.translate(f.getStepX() * .05, 0, f.getStepZ() * .05);
                     }

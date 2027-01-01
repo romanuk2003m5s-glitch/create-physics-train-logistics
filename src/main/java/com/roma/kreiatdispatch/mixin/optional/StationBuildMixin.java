@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class StationBuildMixin {
 
     @Inject(method = "assembleFromStation", at = @At("HEAD"))
-    private static void kreiat$who(ServerPlayer player, BlockPos pos, CallbackInfo callbackInfo) {
+    private static void kreiat$who(ServerPlayer player, BlockPos pos, CallbackInfo info) {
         Builder.assembles(player);
     }
 }

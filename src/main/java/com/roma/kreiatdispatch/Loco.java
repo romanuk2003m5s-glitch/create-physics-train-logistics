@@ -25,7 +25,6 @@ import com.simibubi.create.content.trains.station.GlobalStation;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.*;
-import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -83,8 +82,8 @@ public final class Loco {
 
     private static boolean free(ServerSubLevel sub, BlockPos pos) {
         if (!(sub.getLevel().getBlockState(pos).getBlock() instanceof SeatBlock)) return false;
-        for (SeatEntity seatEntity : sub.getLevel().getEntitiesOfClass(SeatEntity.class, new AABB(pos))) {
-            if (!seatEntity.getPassengers().isEmpty()) return false;
+        for (SeatEntity seat : sub.getLevel().getEntitiesOfClass(SeatEntity.class, new AABB(pos))) {
+            if (!seat.getPassengers().isEmpty()) return false;
         }
         return true;
     }
@@ -141,23 +140,23 @@ public final class Loco {
     }
 
     static boolean ensureMachinist(SableTrain car, ServerSubLevel sub) {
-        ServerLevel level = (ServerLevel) sub.getLevel();
+        ServerLevel level = sub.getLevel();
         var b = sub.getPlot().getBoundingBox();
         AABB box = new AABB(b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1);
 
-        for (SeatEntity seatEntity : level.getEntitiesOfClass(SeatEntity.class, box)) {
-            for (var e : seatEntity.getPassengers()) {
+        for (SeatEntity chair : level.getEntitiesOfClass(SeatEntity.class, box)) {
+            for (var e : chair.getPassengers()) {
                 if (e instanceof Machinist && level.getEntity(e.getUUID()) == null) {
-                    seatEntity.positionRider(e);
+                    chair.positionRider(e);
                     Service.LOG.info("Wagon {}: driver put back on the seat, {}", car.id(), e.position());
                 }
             }
         }
         Machinist good = null;
         for (Machinist m : level.getEntitiesOfClass(Machinist.class, box, Machinist::isAlive)) {
-            if (good == null && m.getVehicle() instanceof SeatEntity seatEntity
+            if (good == null && m.getVehicle() instanceof SeatEntity chair
                     && (ScheduleConductor.drives(m, car.id())
-                        || m.getPersistentData().contains(REST) && seatEntity.blockPosition().equals(seat(sub)))) {
+                        || m.getPersistentData().contains(REST) && chair.blockPosition().equals(seat(sub)))) {
                 good = m;
             } else {
                 dismiss(m);
@@ -555,23 +554,23 @@ public final class Loco {
             TrackGraphLocation loc = SchedulePlanner.locationOf(g, st);
             int way = Control.heading(t.id(), station, nose);
             if (RouteDistance.onTargetEdge(nose, loc)) {
-                SchedulePath schedulePath = SchedulePlanner.planTo(g, nose, loc, st, true);
+                SchedulePath path = SchedulePlanner.planTo(g, nose, loc, st, true);
 
-                if (schedulePath != null && schedulePath.hop() == null && schedulePath.route() != null
-                        && schedulePath.route().isEmpty()
-                        && (way == 0 || schedulePath.direction() == way || !Control.around(t.id()))) {
+                if (path != null && path.hop() == null && path.route() != null
+                        && path.route().isEmpty()
+                        && (way == 0 || path.direction() == way || !Control.around(t.id()))) {
                     Control.blind(t.id(), false);
                     runtime.clearStatus();
-                    return schedulePath;
+                    return path;
                 }
             }
-            Object[] r = TrackMap.route(g, nose, st, allowed, way);
+            TrackMap.Route r = TrackMap.route(g, nose, st, allowed, way);
             Control.blind(t.id(), r == null);
             if (r != null) {
-                Control.heads(t.id(), (int) r[0]);
-                Points.way(t, station, (List<Couple<TrackNode>>) r[2]);
+                Control.heads(t.id(), r.way());
+                Points.way(t, station, r.rails());
                 runtime.clearStatus();
-                return new SchedulePath(loc, (int) r[0], (List<Couple<TrackNode>>) r[1], st);
+                return new SchedulePath(loc, r.way(), r.ahead(), st);
             }
         }
         runtime.startCooldown();

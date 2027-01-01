@@ -15,7 +15,7 @@ public final class Journal {
     public static final int EMERGENCY = 3, FUEL = 2, URGENT = 1, NORMAL = 0;
 
     public enum Why {
-        NONE, NOT_CHECKED, TRACK_BUSY, ONCOMING, WOULD_JAM, OTHERS_TURN, EMERGENCY, NO_WAY, NO_TRACK, BROKEN, WORKING,
+        NONE, TRACK_BUSY, ONCOMING, WOULD_JAM, OTHERS_TURN, EMERGENCY, NO_WAY, NO_TRACK, BROKEN, WORKING,
                 SHUNTS
     }
 
@@ -35,7 +35,7 @@ public final class Journal {
         boolean active;
         int priority;
         long since, activeSince;
-        boolean ready = true, checked = true;
+        boolean ready = true;
         String broken;
         Reason reason = new Reason(Why.NONE, null);
         final Set<Integer> failed = new HashSet<>();
@@ -1000,53 +1000,6 @@ public final class Journal {
         return false;
     }
 
-    public void check(String train, String berth, int enteredEnd) {
-        Train t = train(train);
-        int b = net.berthIdx(berth);
-        place(t, List.of(new Item(true, b, 0)), Net.pos(b, enteredEnd, false));
-    }
-
-    public void checkBetween(String train, String from, String to, boolean tailOnFrom) {
-        int a = net.berthIdx(from), b = net.berthIdx(to);
-        for (Leg leg : net.out.get(a)) {
-            if (leg.to() == b) {
-                List<Item> h = new ArrayList<>();
-                if (tailOnFrom) h.add(new Item(true, a, 0));
-                for (Use use : leg.uses()) h.add(new Item(use.berth(), use.res(), use.dir()));
-                h.add(new Item(true, b, 0));
-                place(train(train), h, Net.pos(b, leg.toEnd(), false));
-                return;
-            }
-        }
-        throw new IllegalArgumentException("no leg " + from + " - " + to);
-    }
-
-    private void place(Train train, List<Item> held, int pos) {
-        for (Item item : held) {
-            if (item.berth) {
-                if (parked.containsKey(item.idx)) {
-                    throw new IllegalStateException("track is taken: " + parked.get(item.idx)[0]);
-                }
-
-                for (Train o : trains) {
-                    if (o != train && o.checked) {
-                        for (Item x : o.held) {
-                            if (x.berth && x.idx == item.idx) {
-                                throw new IllegalStateException("track is taken: " + o.id);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        train.held.clear();
-        train.held.addAll(held);
-        train.pos = pos;
-        train.rolling = held.size() > 1;
-        train.checked = true;
-        changed();
-    }
-
     List<Item> held(String train) {
         return List.copyOf(train(train).held);
     }
@@ -1259,12 +1212,6 @@ public final class Journal {
     public List<Permit> tick(long now) {
         this.now = now;
         List<Permit> out = new ArrayList<>();
-        for (Train train : trains) {
-            if (!train.checked) {
-                train.reason = new Reason(Why.NOT_CHECKED, null);
-                return out;
-            }
-        }
         int budget = searchesPerTick;
         if (replan) {
             rebuild();
@@ -2092,7 +2039,6 @@ public final class Journal {
             x.since = train.since;
             x.activeSince = train.activeSince;
             x.ready = train.ready;
-            x.checked = train.checked;
             x.broken = train.broken;
             x.reason = train.reason;
             x.heavy = train.heavy;
@@ -2136,60 +2082,6 @@ public final class Journal {
         journal.searchLimit = searchLimit;
         journal.quickLimit = quickLimit;
         journal.searchesPerTick = searchesPerTick;
-        return journal;
-    }
-
-    public static final int FORMAT = 1;
-
-    public record SavedTrain(String id, String owner, double length, boolean turns, boolean heavy, String berth,
-            int end, List<String> goal, int priority, long since, String broken) {}
-    public record Saved(int format, List<SavedTrain> trains, Map<String, List<String>> parked, List<String> closed,
-            Map<String, Long> served) {}
-
-    public Saved save() {
-        List<SavedTrain> ts = new ArrayList<>();
-        for (Train train : trains) {
-            List<String> g = null;
-            if (train.goal != null) {
-                g = new ArrayList<>();
-                for (int b : set(train.goal)) g.add(net.berths.get(b).name());
-            }
-            ts.add(new SavedTrain(train.id, train.owner, train.length, train.turns, train.heavy,
-                    net.berths.get(train.at()).name(), train.pos & 1, g, train.priority, train.since, train.broken));
-        }
-        Map<String, List<String>> p = new TreeMap<>();
-        parked.forEach((b, v) -> p.put(net.berths.get(b).name(), List.of(v)));
-        List<String> c = new ArrayList<>();
-        for (int i = 0; i < closed.length; i++) {
-            if (closed[i]) c.add(net.resources.get(i).name());
-        }
-        return new Saved(FORMAT, ts, p, c, new TreeMap<>(served));
-    }
-
-    public static Journal load(Net net, Saved saved) {
-        if (saved.format != FORMAT) {
-            throw new IllegalArgumentException("unknown journal format: " + saved.format);
-        }
-        Journal journal = new Journal(net);
-        saved.parked.forEach((b, v) -> journal.park(v.get(0), v.get(1), b));
-        for (String c : saved.closed) journal.close(c, true);
-        for (SavedTrain savedTrain : saved.trains) {
-            journal.addTrain(savedTrain.id, savedTrain.owner, savedTrain.length, savedTrain.turns, savedTrain.berth,
-                    savedTrain.end);
-            Train x = journal.train(savedTrain.id);
-            x.checked = false;
-            x.broken = savedTrain.broken;
-            x.heavy = savedTrain.heavy;
-            if (savedTrain.goal != null) {
-                Set<Integer> g = new TreeSet<>();
-                for (String b : savedTrain.goal) g.add(net.berthIdx(b));
-                x.goal = journal.aim(g, null);
-                x.priority = savedTrain.priority;
-                x.since = savedTrain.since;
-            }
-            journal.weigh(x);
-        }
-        journal.served.putAll(saved.served);
         return journal;
     }
 }

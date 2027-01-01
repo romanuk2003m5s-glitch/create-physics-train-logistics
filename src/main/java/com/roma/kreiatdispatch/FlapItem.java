@@ -43,9 +43,9 @@ public final class FlapItem extends BlockItem {
         Post.Link k = stack.get(KreiatDispatch.LINK.get());
 
         if (k != null && state.getBlock() instanceof Flap && context.getClickedFace() == state.getValue(Side.FACING)
-                && level.getBlockEntity(pos) instanceof FlapEntity flapEntity && !k.at().equals(flapEntity.link())) {
+                && level.getBlockEntity(pos) instanceof FlapEntity flap && !k.at().equals(flap.link())) {
             if (context.getPlayer() instanceof ServerPlayer who) {
-                flapEntity.link(k.at());
+                flap.link(k.at());
                 say(who, "joined", k.name());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -63,8 +63,8 @@ public final class FlapItem extends BlockItem {
             BlockState state) {
         boolean r = super.updateCustomBlockEntityTag(pos, level, who, stack, state);
         Post.Link k = stack.get(KreiatDispatch.LINK.get());
-        if (!level.isClientSide && k != null && level.getBlockEntity(pos) instanceof FlapEntity flapEntity) {
-            flapEntity.link(k.at());
+        if (!level.isClientSide && k != null && level.getBlockEntity(pos) instanceof FlapEntity flap) {
+            flap.link(k.at());
         }
         return r;
     }
@@ -75,12 +75,12 @@ public final class FlapItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, List<Component> text,
-            TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> text,
+            TooltipFlag flag) {
         Post.Link link = stack.get(KreiatDispatch.LINK.get());
         if (link != null) {
             text.add(Component.translatable("kreiat_dispatch.flap.linked", link.name()).withStyle(ChatFormatting.GOLD));
         }
-        super.appendHoverText(stack, tooltipContext, text, tooltipFlag);
+        super.appendHoverText(stack, context, text, flag);
     }
 }

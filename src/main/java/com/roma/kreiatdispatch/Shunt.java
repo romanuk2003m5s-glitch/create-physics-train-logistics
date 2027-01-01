@@ -639,7 +639,6 @@ final class Shunt {
             if (!still) job.since = now;
             return false;
         }
-        TrackMap m = Control.map();
         TrackMap.Cluster c = Control.cluster(w.at);
         if (c == null || !Control.open(w)) return false;
         int sense = w.open == 0 ? 1 : -1;

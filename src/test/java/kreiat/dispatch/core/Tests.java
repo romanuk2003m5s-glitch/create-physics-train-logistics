@@ -733,49 +733,12 @@ public final class Tests {
         return "40 заявок по черзі";
     }
 
-    static String restart() {
-        for (int seed = 0; seed < 40; seed++) {
-            Net net = line(3, 2, true);
-            Sim sim = new Sim(net, seed);
-            var a = sim.depot("Рута");
-            sim.train("1", a, 80, "Захід-1", 0);
-            sim.train("2", a, 80, "Схід-1", 1);
-            sim.train("3", a, 80, "Захід-2", 0);
-            sim.j.park("бочка", "Арсен", "Схід-3");
-            sim.j.request("1", net.place("Схід"), 0);
-            sim.j.request("2", net.place("Захід"), 0);
-            sim.j.request("3", net.place("Схід"), 1);
-            for (int i = 0; i < 5 + seed * 5; i++) sim.step();
-            var old = sim.j;
-            var j = Journal.load(net, old.save());
-            sim.j = j;
-            ok(j.tick(sim.now).isEmpty() && j.reason("1").why() != null, "рушив без звірки");
-            sim.ds.clear();
-            sim.ds.add(new Dispatcher("Рута", j));
-            for (var e : sim.body.entrySet()) {
-                var b = e.getValue();
-                if (b.todo.isEmpty()) {
-                    j.check(e.getKey(), old.at(e.getKey()), end(old, net, e.getKey()));
-                } else {
-                    while (b.todo.size() > 1) b.todo.pollLast();
-                    var l = (Net.Leg) b.todo.peek()[0];
-                    j.checkBetween(e.getKey(), net.berths.get(l.from()).name(), net.berths.get(l.to()).name(),
-                            sim.onBerth.get(l.from()).contains(e.getKey()));
-                }
-            }
-            for (int i = 0; i < 3000; i++) sim.step();
-            for (String t : List.of("1", "2", "3")) {
-                ok(!j.hasGoal(t), "seed " + seed + " не доїхав " + t + sim.state());
-            }
-        }
-        return "40 перезапусків у різні миті: без звірки ніхто не рушає, потім усі доїжджають";
-    }
-
-    static int end(Journal journal, Net net, String t) {
-        for (var x : journal.save().trains()) {
-            if (x.id().equals(t)) return x.end();
-        }
-        return 0;
+    static String state(Journal journal) {
+        return journal.ids()
+                .stream()
+                .map(t -> t + journal.at(t) + journal.front(t) + journal.held(t) + journal.hasGoal(t) + journal.reason(t))
+                .toList()
+                .toString();
     }
 
     static String onWay() {
@@ -925,12 +888,11 @@ public final class Tests {
             }
         }
         for (int i = 0; i < 6000; i++) rail.step();
-        String was = rail.j.save().toString() + rail.j.ids().stream().map(rail.j::reason).toList();
+        String was = state(rail.j);
         long t = System.nanoTime();
         var f = rail.look();
         double ms = (System.nanoTime() - t) / 1e6;
-        ok(was.equals(rail.j.save().toString() + rail.j.ids().stream().map(rail.j::reason).toList()),
-                "прогноз змінив журнал");
+        ok(was.equals(state(rail.j)), "прогноз змінив журнал");
         ok(f.arrivals().size() > 20, "прибуттів " + f.arrivals().size());
         for (var b : f.bars()) {
             ok(b.end() >= b.start() && b.start() >= f.from() && b.end() <= f.until() + 5, "смуга " + b);
@@ -1051,11 +1013,13 @@ public final class Tests {
                     var w = new Supply.Handling(false, h.after(q));
                     st.add(new Dispatcher.Stop(h.drops().get(q).place(), (id, now) -> {
                         if (!load(h, w, false, k, now)) return false;
-                        var left = hauls.get(h.train()).without(0);
-                        if (left.drops().isEmpty()) {
+                        var left = hauls.get(h.train());
+                        var rest = left.drops().subList(1, left.drops().size());
+                        if (rest.isEmpty()) {
                             hauls.remove(h.train());
                         } else {
-                            hauls.put(h.train(), left);
+                            hauls.put(h.train(), new Supply.Haul(left.train(), left.good(), left.from(), rest,
+                                    left.priority(), left.also()));
                         }
                         return true;
                     }));
@@ -2208,7 +2172,6 @@ public final class Tests {
         m.put("передумав дорогою", Tests::changedMind);
         m.put("чесна черга", Tests::fair);
         m.put("служба підтримки", Tests::support);
-        m.put("перезапуск", Tests::restart);
         m.put("вибір траси", Tests::ways);
         m.put("вагони", Tests::wagons);
         m.put("вагони в прогнозі", Tests::wagonsAhead);

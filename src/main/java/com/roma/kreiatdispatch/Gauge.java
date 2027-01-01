@@ -247,25 +247,25 @@ final class Gauge {
         dz /= n;
         int y = (int) Math.floor(p.y + .01);
         String world = level.dimension().location().toString();
-        LevelChunk levelChunk = null;
+        LevelChunk chunk = null;
         for (int side = -1; side <= 1; side += 2) {
             for (double off = 1; off < WIDEST; off += .9) {
                 int bx = (int) Math.floor(p.x - dz * off * side), bz = (int) Math.floor(p.z + dx * off * side);
-                if (levelChunk == null || levelChunk.getPos().x != bx >> 4 || levelChunk.getPos().z != bz >> 4) {
-                    levelChunk = level.getChunkSource().getChunkNow(bx >> 4, bz >> 4);
+                if (chunk == null || chunk.getPos().x != bx >> 4 || chunk.getPos().z != bz >> 4) {
+                    chunk = level.getChunkSource().getChunkNow(bx >> 4, bz >> 4);
                 }
                 for (int h = 0; h < TALL; h++) {
                     if (reach[h] <= off - 1.3) continue;
                     BlockPos q = new BlockPos(bx, y + h, bz);
 
                     Spot spot = new Spot(world, q);
-                    if (levelChunk == null) {
+                    if (chunk == null) {
                         if (TIGHT.containsKey(spot)) SEEN.add(spot);
                         continue;
                     }
-                    BlockState state = levelChunk.getBlockState(q);
+                    BlockState state = chunk.getBlockState(q);
                     if (!solid(state, level, q)) continue;
-                    BlockEntity be = state.hasBlockEntity() ? levelChunk.getBlockEntity(q) : null;
+                    BlockEntity be = state.hasBlockEntity() ? chunk.getBlockEntity(q) : null;
                     if (be instanceof StationBlockEntity
                             || be != null && (Dock.hatch(be, true) || Dock.hatch(be, false))) {
                         continue;

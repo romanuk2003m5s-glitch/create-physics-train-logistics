@@ -352,12 +352,12 @@ final class Dock {
     static void gate(MinecraftServer server, DispatchData data) {
         if (data.shelves.isEmpty() && CLOSED.isEmpty()) return;
         Map<GlobalPos, Boolean> want = new HashMap<>();
-        for (GlobalPos globalPos : CLOSED) want.put(globalPos, false);
+        for (GlobalPos spot : CLOSED) want.put(spot, false);
         Map<TrainRec, List<Vec3>> cars = new HashMap<>();
         Set<GlobalPos> open = new HashSet<>();
         for (ShelfRec x : data.shelves) {
             if (x.dock != null) {
-                GlobalPos globalPos =
+                GlobalPos spot =
                         GlobalPos.of(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(x.dimension)),
                             x.dock);
                 Vec3 at = Vec3.atCenterOf(x.dock);
@@ -371,15 +371,15 @@ final class Dock {
                         Settle settle = SETTLE.get(t.train);
                         if (t.run != null && t.run.arrivedAt >= 0 && settle != null && settle.done && Stock.busy(t)
                                 && shelf(data, t) != null && shelf(data, t).point() == x.point()) {
-                            open.add(globalPos);
+                            open.add(spot);
                         } else {
-                            want.put(globalPos, true);
+                            want.put(spot, true);
                         }
                     }
                 }
             }
         }
-        for (GlobalPos globalPos : open) want.put(globalPos, false);
+        for (GlobalPos spot : open) want.put(spot, false);
 
         for (var e : SETTLE.entrySet()) {
             TrainRec t = data.trains.get(e.getKey());
@@ -389,30 +389,30 @@ final class Dock {
             }
         }
         Set<GlobalPos> was = Set.copyOf(HELD);
-        for (GlobalPos globalPos : was) {
-            if (!open.contains(globalPos)) {
-                HELD.remove(globalPos);
-                extend(server, globalPos, null);
+        for (GlobalPos spot : was) {
+            if (!open.contains(spot)) {
+                HELD.remove(spot);
+                extend(server, spot, null);
             }
         }
         want.forEach((p, shut) -> {
             if (!was.contains(p) || shut) set(server, p, shut);
         });
-        for (GlobalPos globalPos : open) {
-            if (extend(server, globalPos, true)) HELD.add(globalPos);
+        for (GlobalPos spot : open) {
+            if (extend(server, spot, true)) HELD.add(spot);
         }
     }
 
     private static final Set<GlobalPos> HELD = new HashSet<>();
 
-    private static boolean extend(MinecraftServer server, GlobalPos globalPos, Boolean on) {
-        ServerLevel level = server.getLevel(globalPos.dimension());
-        if (level == null || !level.isLoaded(globalPos.pos())) return false;
-        var state = level.getBlockState(globalPos.pos());
+    private static boolean extend(MinecraftServer server, GlobalPos spot, Boolean on) {
+        ServerLevel level = server.getLevel(spot.dimension());
+        if (level == null || !level.isLoaded(spot.pos())) return false;
+        var state = level.getBlockState(spot.pos());
         if (kin(state) != Kin.DOCKING || !state.hasProperty(BlockStateProperties.POWERED)) return false;
-        boolean out = on == null ? level.hasNeighborSignal(globalPos.pos()) : on;
+        boolean out = on == null ? level.hasNeighborSignal(spot.pos()) : on;
         if (state.getValue(BlockStateProperties.POWERED) != out) {
-            level.setBlock(globalPos.pos(), state.setValue(BlockStateProperties.POWERED, out), 2);
+            level.setBlock(spot.pos(), state.setValue(BlockStateProperties.POWERED, out), 2);
         }
         return true;
     }
@@ -440,37 +440,37 @@ final class Dock {
         return r;
     }
 
-    private static void set(MinecraftServer server, GlobalPos globalPos, boolean shut) {
-        ServerLevel level = server.getLevel(globalPos.dimension());
-        if (level == null || !level.isLoaded(globalPos.pos())) return;
-        var state = level.getBlockState(globalPos.pos());
+    private static void set(MinecraftServer server, GlobalPos spot, boolean shut) {
+        ServerLevel level = server.getLevel(spot.dimension());
+        if (level == null || !level.isLoaded(spot.pos())) return;
+        var state = level.getBlockState(spot.pos());
         if (kin(state) == Kin.DOCKING) {
             if (shut) {
-                CLOSED.add(globalPos);
+                CLOSED.add(spot);
             } else {
-                CLOSED.remove(globalPos);
+                CLOSED.remove(spot);
             }
-            extend(server, globalPos, shut ? false : null);
+            extend(server, spot, shut ? false : null);
             return;
         }
         if (!state.hasProperty(BlockStateProperties.POWERED) || kin(state) != Kin.MAGNET) {
-            CLOSED.remove(globalPos);
+            CLOSED.remove(spot);
             return;
         }
         if (shut) {
-            CLOSED.add(globalPos);
+            CLOSED.add(spot);
         } else {
-            CLOSED.remove(globalPos);
+            CLOSED.remove(spot);
         }
-        boolean off = shut || level.hasNeighborSignal(globalPos.pos());
+        boolean off = shut || level.hasNeighborSignal(spot.pos());
         if (state.getValue(BlockStateProperties.POWERED) != off) {
-            level.setBlock(globalPos.pos(), state.setValue(BlockStateProperties.POWERED, off), 2);
+            level.setBlock(spot.pos(), state.setValue(BlockStateProperties.POWERED, off), 2);
         }
     }
 
     static void release(MinecraftServer server) {
-        for (GlobalPos globalPos : List.copyOf(CLOSED)) set(server, globalPos, false);
-        for (GlobalPos globalPos : List.copyOf(HELD)) extend(server, globalPos, null);
+        for (GlobalPos spot : List.copyOf(CLOSED)) set(server, spot, false);
+        for (GlobalPos spot : List.copyOf(HELD)) extend(server, spot, null);
         HELD.clear();
     }
 
@@ -591,7 +591,7 @@ final class Dock {
 
     private static final Map<String, Set<BlockPos>> DULL = new HashMap<>();
 
-    static boolean other(DispatchData data, TrainRec t, SableTrain car, ShelfRec shelf) {
+    static boolean other(TrainRec t, SableTrain car, ShelfRec shelf) {
         Settle settle = SETTLE.get(t.train);
         SableTrain lead = Loco.train(t.train);
         if (settle == null || settle.own == null || lead == null || shelf == null || shelf.dock == null
@@ -731,8 +731,7 @@ final class Dock {
 
     static String why(TrackMap map, TrainRec t, ShelfRec x, SableTrain car) {
         SableTrain lead = Loco.train(t.train);
-        if (map == null || lead == null || x == null || x.dock == null
-                || !(lead.level() instanceof ServerLevel level)) {
+        if (lead == null || x.dock == null || !(lead.level() instanceof ServerLevel level)) {
             return "";
         }
         List<SableTrain> order = new ArrayList<>();

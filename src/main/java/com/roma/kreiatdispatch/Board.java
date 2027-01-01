@@ -174,24 +174,25 @@ final class Board {
         return r;
     }
 
+    private static void keep() {
+        for (Iterator<Map.Entry<UUID, Long>> it = LEFT.entrySet().iterator(); it.hasNext();) {
+            var e = it.next();
+            if (last.from() < e.getValue()) continue;
+            Arrival arrival = last.next(e.getKey().toString());
+            if (arrival != null) PROMISED.put(e.getKey(), new Promise(e.getValue(), arrival));
+            it.remove();
+        }
+    }
+
     static void tick(DispatchData data, Journal journal, TrackMap map, int step, long now) {
         if (job != null && job.isDone()) {
-            try {
-                Job j = job.get();
-                if (j.epoch == epoch) {
-                    last = j.result;
-                    cost = j.ms;
-                    for (Iterator<Map.Entry<UUID, Long>> it = LEFT.entrySet().iterator(); it.hasNext();) {
-                        var e = it.next();
-                        if (last.from() < e.getValue()) continue;
-                        Arrival arrival = last.next(e.getKey().toString());
-                        if (arrival != null) PROMISED.put(e.getKey(), new Promise(e.getValue(), arrival));
-                        it.remove();
-                    }
-                }
-            } catch (ExecutionException e) {
-                Service.LOG.warn("Could not build the traffic forecast", e.getCause());
-            } catch (InterruptedException | CancellationException e) {}
+            if (job.state() == Future.State.FAILED) {
+                Service.LOG.warn("Could not build the traffic forecast", job.exceptionNow());
+            } else if (job.state() == Future.State.SUCCESS && job.resultNow().epoch == epoch) {
+                last = job.resultNow().result;
+                cost = job.resultNow().ms;
+                keep();
+            }
             job = null;
         }
         if (job != null || journal == null || clock == null || now < next) return;

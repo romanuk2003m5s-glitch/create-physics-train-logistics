@@ -39,7 +39,7 @@ public final class Post {
     }
 
     static boolean is(BlockState state) {
-        return state.getBlock() instanceof Console || state.getBlock() instanceof Ticker;
+        return state.getBlock() instanceof PostBlock;
     }
 
     private static GlobalPos key(Level level, BlockPos pos) {

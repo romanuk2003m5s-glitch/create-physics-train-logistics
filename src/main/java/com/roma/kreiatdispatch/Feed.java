@@ -180,8 +180,8 @@ public final class Feed {
         if (Create.LOGISTICS.getUnloadedLinkCount(q.behaviour.freqId) > 0) return null;
 
         Map<String, Long> goods = new TreeMap<>(c.goods());
-        for (BigItemStack bigItemStack : q.getAccurateSummary().getStacks()) {
-            goods.merge(key(bigItemStack.stack), (long) bigItemStack.count, Long::sum);
+        for (BigItemStack big : q.getAccurateSummary().getStacks()) {
+            goods.merge(key(big.stack), (long) big.count, Long::sum);
         }
 
         Cargo.Content m = Cargo.scan(level,
@@ -220,9 +220,9 @@ public final class Feed {
         var n = q == null ? null : Create.LOGISTICS.logisticsNetworks.get(q.behaviour.freqId);
         if (n == null) return List.of();
         List<BlockPos> r = new ArrayList<>();
-        for (GlobalPos globalPos : n.totalLinks) {
-            if (r.size() < 64 && globalPos.dimension().location().toString().equals(dimension)) {
-                r.add(globalPos.pos());
+        for (GlobalPos spot : n.totalLinks) {
+            if (r.size() < 64 && spot.dimension().location().toString().equals(dimension)) {
+                r.add(spot.pos());
             }
         }
         return r;
@@ -240,10 +240,10 @@ public final class Feed {
                         x.blocks.stream().map(level::getBlockEntity).filter(Objects::nonNull).toList());
                 for (var e : need.entrySet()) {
                     long left = e.getValue() - own.count(e.getKey()), want = left;
-                    for (BigItemStack bigItemStack : q.getAccurateSummary().getStacks()) {
-                        if (left > 0 && right(level, x, e.getKey(), bigItemStack.stack)) {
-                            int n = (int) Math.min(left, bigItemStack.count);
-                            l.add(new BigItemStack(bigItemStack.stack.copyWithCount(1), n));
+                    for (BigItemStack big : q.getAccurateSummary().getStacks()) {
+                        if (left > 0 && right(level, x, e.getKey(), big.stack)) {
+                            int n = (int) Math.min(left, big.count);
+                            l.add(new BigItemStack(big.stack.copyWithCount(1), n));
                             left -= n;
                         }
                     }

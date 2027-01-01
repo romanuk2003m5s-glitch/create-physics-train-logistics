@@ -173,8 +173,8 @@ final class Litter {
     }
 
     private static LongSet all(Map<String, LongOpenHashSet> m, String w) {
-        LongSet longSet = m.get(w);
-        return longSet == null ? LongSets.EMPTY_SET : longSet;
+        LongSet ids = m.get(w);
+        return ids == null ? LongSets.EMPTY_SET : ids;
     }
 
     private static Zone zone(ServerLevel level) {
@@ -224,7 +224,7 @@ final class Litter {
         String w = name(zone.level);
         LongSet seen = data.seen.computeIfAbsent(seen(w), k -> new LongOpenHashSet()),
                 fine = data.fine.computeIfAbsent(w, k -> new LongOpenHashSet());
-        LevelChunk levelChunk = null;
+        LevelChunk chunk = null;
         long last = Long.MIN_VALUE;
         for (BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); n-- > 0 && !zone.pos.isEmpty(); zone.at++) {
             if (zone.at >= zone.pos.size()) {
@@ -240,11 +240,11 @@ final class Litter {
             long k = ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4);
             if (k != last) {
                 last = k;
-                levelChunk = zone.level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
-                (levelChunk == null ? zone.away : zone.here).add(k);
+                chunk = zone.level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+                (chunk == null ? zone.away : zone.here).add(k);
             }
-            if (levelChunk == null) continue;
-            boolean lies = lies(levelChunk, p, zone.rail.getFloat(zone.at));
+            if (chunk == null) continue;
+            boolean lies = lies(chunk, p, zone.rail.getFloat(zone.at));
             if (!lies) {
                 if (!fine.isEmpty() && fine.remove(p.asLong())) data.setDirty();
                 continue;
@@ -255,7 +255,7 @@ final class Litter {
                 data.setDirty();
                 continue;
             }
-            keep(zone.level, p.immutable(), levelChunk.getBlockState(p), Service.now);
+            keep(zone.level, p.immutable(), chunk.getBlockState(p), Service.now);
         }
     }
 

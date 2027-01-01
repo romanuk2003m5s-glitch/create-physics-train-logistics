@@ -99,12 +99,12 @@ final class Points {
             TrackEdge e = g.getConnectionsFrom(node).get(b);
             if (e == null || !allowed.contains(TrackMap.key(b, c))) return true;
             if (i > 0) left -= e.getLength();
-            for (TrackEdgePoint trackEdgePoint : List.copyOf(e.getEdgeData().getPoints())) {
-                String kind = trackEdgePoint.getClass().getName();
-                if (!kind.equals(SIMURAIL) && !kind.equals(RAILWAYS) || !set.add(trackEdgePoint)) continue;
+            for (TrackEdgePoint point : List.copyOf(e.getEdgeData().getPoints())) {
+                String kind = point.getClass().getName();
+                if (!kind.equals(SIMURAIL) && !kind.equals(RAILWAYS) || !set.add(point)) continue;
                 try {
-                    if (!(kind.equals(SIMURAIL) ? simurail(g, trackEdgePoint, node, b, c)
-                            : railways(trackEdgePoint, i > 0 ? way.get(i - 1).getFirst() : null, node, b, c))) {
+                    if (!(kind.equals(SIMURAIL) ? simurail(g, point, node, b, c)
+                            : railways(point, i > 0 ? way.get(i - 1).getFirst() : null, node, b, c))) {
                         return false;
                     }
                 } catch (ReflectiveOperationException | RuntimeException x) {
@@ -159,45 +159,45 @@ final class Points {
         return c.getFirst() == node && c.getSecond() == b || c.getFirst() == b && c.getSecond() == node;
     }
 
-    private static boolean simurail(TrackGraph graph, TrackEdgePoint trackEdgePoint, TrackNode node, TrackNode b,
+    private static boolean simurail(TrackGraph graph, TrackEdgePoint point, TrackNode node, TrackNode b,
             TrackNode c) throws ReflectiveOperationException {
-        if (!trackEdgePoint.edgeLocation.getFirst().equals(node.getLocation())
-                || !trackEdgePoint.edgeLocation.getSecond().equals(b.getLocation())) {
+        if (!point.edgeLocation.getFirst().equals(node.getLocation())
+                || !point.edgeLocation.getSecond().equals(b.getLocation())) {
             return true;
         }
-        if (!(boolean) method(trackEdgePoint, "isActive").invoke(trackEdgePoint)
-                || c.getLocation().equals(method(trackEdgePoint, "getCurrentExit").invoke(trackEdgePoint))) {
+        if (!(boolean) method(point, "isActive").invoke(point)
+                || c.getLocation().equals(method(point, "getCurrentExit").invoke(point))) {
             return true;
         }
 
         for (int i = 0; i < 2; i++) {
             for (String side : new String[] {"straight", "left", "right"}) {
-                if (!c.getLocation().equals(field(trackEdgePoint, side + "Exit").get(trackEdgePoint))) {
+                if (!c.getLocation().equals(field(point, side + "Exit").get(point))) {
                     continue;
                 }
-                Method set = method(trackEdgePoint, "trySetState");
-                set.invoke(trackEdgePoint, constant(set.getParameterTypes()[0], side));
+                Method set = method(point, "trySetState");
+                set.invoke(point, constant(set.getParameterTypes()[0], side));
                 Service.LOG.info("Switch {} set: {}", b.getLocation().getLocation(), side);
-                return c.getLocation().equals(method(trackEdgePoint, "getCurrentExit").invoke(trackEdgePoint));
+                return c.getLocation().equals(method(point, "getCurrentExit").invoke(point));
             }
-            if (i == 0) method(trackEdgePoint, "updateExits").invoke(trackEdgePoint, graph);
+            if (i == 0) method(point, "updateExits").invoke(point, graph);
         }
 
-        Object exit = method(trackEdgePoint, "getCurrentExit").invoke(trackEdgePoint);
+        Object exit = method(point, "getCurrentExit").invoke(point);
         return graph.getConnectionsFrom(b).keySet().stream().noneMatch(n -> n != node && n.getLocation().equals(exit));
     }
 
-    private static boolean railways(TrackEdgePoint trackEdgePoint, TrackNode before, TrackNode node, TrackNode b,
+    private static boolean railways(TrackEdgePoint mark, TrackNode before, TrackNode node, TrackNode b,
             TrackNode c) throws ReflectiveOperationException {
-        Object point = method(trackEdgePoint, "getSwitchPoint").invoke(trackEdgePoint);
+        Object point = method(mark, "getSwitchPoint").invoke(mark);
         TrackNode want = b.getLocation().equals(point) ? c : node.getLocation().equals(point) ? before : null;
         if (want == null
-                || want.getLocation().equals(method(trackEdgePoint, "getSwitchTarget").invoke(trackEdgePoint))) {
+                || want.getLocation().equals(method(mark, "getSwitchTarget").invoke(mark))) {
             return true;
         }
-        Object state = method(trackEdgePoint, "getTargetState").invoke(trackEdgePoint, want.getLocation());
+        Object state = method(mark, "getTargetState").invoke(mark, want.getLocation());
         if (state == null) return true;
-        boolean done = (boolean) method(trackEdgePoint, "trySetSwitchState").invoke(trackEdgePoint, state);
+        boolean done = (boolean) method(mark, "trySetSwitchState").invoke(mark, state);
         if (done) {
             Service.LOG.info("Switch {} set: {}", ((TrackNodeLocation) point).getLocation(), state);
         }

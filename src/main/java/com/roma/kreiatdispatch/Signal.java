@@ -129,7 +129,7 @@ public final class Signal extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected BlockState mirror(BlockState state, Mirror m) {
-        return state.rotate(m.getRotation(state.getValue(FACING)));
+        return rotate(state, m.getRotation(state.getValue(FACING)));
     }
 
     @Override

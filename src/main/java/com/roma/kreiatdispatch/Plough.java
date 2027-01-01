@@ -292,28 +292,24 @@ public final class Plough extends HorizontalKineticBlock implements IBE<PloughEn
 
     private static VoxelShape box(Direction side, double x0, double y0, double z0, double x1, double y1, double z1) {
         return switch(side) {
-            case EAST ->
-                Block.box(16 - z1, y0, x0, 16 - z0, y1, x1);
-            case SOUTH ->
-                Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0);
-            case WEST ->
-                Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0);
-            default ->
-                Block.box(x0, y0, z0, x1, y1, z1);
+            case EAST -> Block.box(16 - z1, y0, x0, 16 - z0, y1, x1);
+            case SOUTH -> Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0);
+            case WEST -> Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0);
+            default -> Block.box(x0, y0, z0, x1, y1, z1);
         };
     }
 
     static VoxelShape shape(Form form, double lift) {
         Direction side = form.facing;
-        VoxelShape voxelShape = form.back ? box(side, 0, form.foot(), WALL, 16, 16, 16) : Shapes.empty();
+        VoxelShape all = form.back ? box(side, 0, form.foot(), WALL, 16, 16, 16) : Shapes.empty();
         for (double y = form.lo(), hi = form.hi(); y < hi; y += 2) {
             double e = Math.min(hi, y + 2), z = Math.max(0, Math.min(form.at(y), form.at(e)));
             if (z < form.end() - .1) {
-                voxelShape = Shapes.or(voxelShape, box(side, 0, y + lift, z, 16, e + lift, form.end()));
+                all = Shapes.or(all, box(side, 0, y + lift, z, 16, e + lift, form.end()));
             }
         }
-        if (form.beam()) voxelShape = Shapes.or(voxelShape, box(side, 0, BEAM, SHELF, 16, 16, 16));
-        return voxelShape.isEmpty() ? SOLID[side.get2DDataValue()] : voxelShape;
+        if (form.beam()) all = Shapes.or(all, box(side, 0, BEAM, SHELF, 16, 16, 16));
+        return all.isEmpty() ? SOLID[side.get2DDataValue()] : all;
     }
 
     @Override
@@ -403,7 +399,7 @@ public final class Plough extends HorizontalKineticBlock implements IBE<PloughEn
             ItemStack old = plough.strip(part);
             if (!who.isCreative()) who.getInventory().placeItemBackInInventory(old);
             plough.dress(part, m, who.isCreative() ? ItemStack.EMPTY : stack.split(1));
-            level.playSound(null, pos, m.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1, .75f);
+            level.playSound(null, pos, m.getSoundType(level, pos, who).getPlaceSound(), SoundSource.BLOCKS, 1, .75f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -472,6 +468,6 @@ public final class Plough extends HorizontalKineticBlock implements IBE<PloughEn
     @Override
     public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, Entity who) {
         return level.getBlockEntity(pos) instanceof PloughEntity plough && plough.look(0) != PloughEntity.BARE
-                ? plough.look(0).getSoundType() : super.getSoundType(state, level, pos, who);
+                ? plough.look(0).getSoundType(level, pos, who) : super.getSoundType(state, level, pos, who);
     }
 }

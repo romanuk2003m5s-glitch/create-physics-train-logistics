@@ -501,7 +501,7 @@ final class Cab {
         }
 
         for (Act act : todo) {
-            if (part(act.sub, act.k) instanceof ButtonPart buttonPart && buttonPart.pressed(act.sub.getLevel())) {
+            if (part(act.sub, act.k) instanceof ButtonPart button && button.pressed(act.sub.getLevel())) {
                 memo.next = now + BOUNCE;
                 return;
             }
@@ -531,7 +531,7 @@ final class Cab {
             return;
         }
         for (Act act : todo) {
-            press(act.sub, act.k, memo);
+            press(act.sub, act.k);
             memo.pressed.put(act.k, memo.want);
         }
         memo.tries++;
@@ -592,7 +592,7 @@ final class Cab {
             for (Control control : own) {
                 if (control.role == Role.HORN && !(part(sub, control) instanceof ButtonPart)
                         && Boolean.TRUE.equals(position(sub, control))) {
-                    press(sub, control, memo);
+                    press(sub, control);
                 }
             }
             memo.hornOff = -1;
@@ -606,9 +606,9 @@ final class Cab {
             if (control.role == Role.HORN) {
                 any = true;
 
-                if (part(sub, control) instanceof ButtonPart buttonPart ? !buttonPart.pressed(sub.getLevel())
+                if (part(sub, control) instanceof ButtonPart button ? !button.pressed(sub.getLevel())
                         : !Boolean.TRUE.equals(position(sub, control))) {
-                    press(sub, control, memo);
+                    press(sub, control);
                 }
                 break;
             }
@@ -648,7 +648,7 @@ final class Cab {
             if (control.role == Role.LIGHT || control.role == Role.LIGHT_REAR) {
                 boolean want = code == (control.role == Role.LIGHT ? 1 : 2);
                 if (on(sub, memo, control) != want) {
-                    press(sub, control, memo);
+                    press(sub, control);
                     memo.pressed.put(control, want);
                 }
             }
@@ -688,7 +688,7 @@ final class Cab {
         memo.sweep = want;
         for (Control control : own) {
             if (control.role == Role.CLEANER && on(sub, memo, control) != want) {
-                press(sub, control, memo);
+                press(sub, control);
                 memo.pressed.put(control, want);
             }
         }
@@ -696,38 +696,38 @@ final class Cab {
 
     private static PanelPart part(ServerSubLevel sub, Control control) {
         return sub.getLevel().getBlockEntity(control.pos) instanceof PanelBlockEntity p && p.hasPart(control.slot)
-                ? (PanelPart) p.getPart(control.slot) : null;
+                ? p.getPart(control.slot) : null;
     }
 
-    private static void press(ServerSubLevel sub, Control control, Memo memo) {
-        PanelPart panelPart = part(sub, control);
-        if (panelPart == null) return;
+    private static void press(ServerSubLevel sub, Control control) {
+        PanelPart part = part(sub, control);
+        if (part == null) return;
         PanelBlockEntity p = (PanelBlockEntity) sub.getLevel().getBlockEntity(control.pos);
-        if (!(panelPart instanceof LeverPart leverPart)) {
-            panelPart.use(p, control.slot, null);
+        if (!(part instanceof LeverPart lever)) {
+            part.use(p, control.slot, null);
             return;
         }
 
-        p.replacePart(control.slot, new LeverPart(leverPart.power() > 0 ? 0 : LeverPart.MAX_POWER, leverPart.links(),
-                leverPart.body(), leverPart.knobColor(), leverPart.style(), leverPart.options()));
+        p.replacePart(control.slot, new LeverPart(lever.power() > 0 ? 0 : LeverPart.MAX_POWER, lever.links(),
+                lever.body(), lever.knobColor(), lever.style(), lever.options()));
         sub.getLevel().playSound(null, control.pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3f,
-                leverPart.power() > 0 ? 0.5f : 0.6f);
+                lever.power() > 0 ? 0.5f : 0.6f);
     }
 
     private static Boolean position(ServerSubLevel sub, Control control) {
-        PanelPart panelPart = part(sub, control);
-        return panelPart instanceof SwitchPart switchPart ? (Boolean) switchPart.on()
-                : panelPart instanceof LeverPart leverPart ? (Boolean) (leverPart.power() > 0) : null;
+        PanelPart part = part(sub, control);
+        return part instanceof SwitchPart toggle ? (Boolean) toggle.on()
+                : part instanceof LeverPart lever ? (Boolean) (lever.power() > 0) : null;
     }
 
     private static boolean on(ServerSubLevel sub, Memo memo, Control control) {
-        PanelPart panelPart = part(sub, control);
+        PanelPart part = part(sub, control);
         Boolean set = position(sub, control);
         if (set != null) return set;
 
-        if (panelPart != null) {
-            for (PanelTarget panelTarget : panelPart.targets()) {
-                BlockState state = sub.getLevel().getBlockState(panelTarget.pos());
+        if (part != null) {
+            for (PanelTarget target : part.targets()) {
+                BlockState state = sub.getLevel().getBlockState(target.pos());
                 if (state.hasProperty(BlockStateProperties.LIT)) {
                     return state.getValue(BlockStateProperties.LIT);
                 }
@@ -752,26 +752,26 @@ final class Cab {
     private static List<Control> all(ServerSubLevel sub) {
         List<Control> r = new ArrayList<>();
         for (PanelBlockEntity p : SubLevelBlocks.findAll(sub, PanelBlockEntity.class)) {
-            for (QuadrantSlot quadrantSlot : QuadrantSlot.values()) {
-                if (!p.hasPart(quadrantSlot) || p.label(quadrantSlot) == null
-                        || p.label(quadrantSlot).getString().isBlank()) {
+            for (QuadrantSlot slot : QuadrantSlot.values()) {
+                if (!p.hasPart(slot) || p.label(slot) == null
+                        || p.label(slot).getString().isBlank()) {
                     continue;
                 }
-                PanelPart panelPart = (PanelPart) p.getPart(quadrantSlot);
-                if (!(panelPart instanceof ButtonPart) && !(panelPart instanceof SwitchPart)
-                        && !(panelPart instanceof LeverPart)) {
+                PanelPart part = p.getPart(slot);
+                if (!(part instanceof ButtonPart) && !(part instanceof SwitchPart)
+                        && !(part instanceof LeverPart)) {
                     continue;
                 }
-                Role role = Words.role(p.label(quadrantSlot).getString());
+                Role role = Words.role(p.label(slot).getString());
 
-                for (PanelTarget panelTarget : panelPart.targets()) {
-                    if (BuiltInRegistries.BLOCK.getKey(sub.getLevel().getBlockState(panelTarget.pos()).getBlock())
+                for (PanelTarget target : part.targets()) {
+                    if (BuiltInRegistries.BLOCK.getKey(sub.getLevel().getBlockState(target.pos()).getBlock())
                             .getPath()
                             .contains("knuckle")) {
                         role = Role.COUPLER;
                     }
                 }
-                r.add(new Control(p.getBlockPos(), quadrantSlot, role, p.label(quadrantSlot).getString()));
+                r.add(new Control(p.getBlockPos(), slot, role, p.label(slot).getString()));
             }
         }
         return r;

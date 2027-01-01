@@ -17,7 +17,6 @@ import kreiat.dispatch.core.Forecast.Bar;
 import kreiat.dispatch.core.Forecast.Kind;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
@@ -92,11 +91,11 @@ final class MapScreen extends Sheet {
     private boolean moved;
 
     static MapScreen small(Minecraft mc) {
-        MapScreen mapScreen = new MapScreen();
-        mapScreen.minecraft = mc;
-        mapScreen.font = mc.font;
-        mapScreen.order = List.of();
-        return mapScreen;
+        MapScreen map = new MapScreen();
+        map.minecraft = mc;
+        map.font = mc.font;
+        map.order = List.of();
+        return map;
     }
 
     private void swap() {
@@ -169,13 +168,13 @@ final class MapScreen extends Sheet {
     }
 
     private String turn(String name) {
-        StringJoiner stringJoiner = new StringJoiner(", ");
+        StringJoiner joiner = new StringJoiner(", ");
         if (order != null) {
             for (int i = 0; i < order.size(); i++) {
-                if (order.get(i).equals(name)) stringJoiner.add("" + (i + 1));
+                if (order.get(i).equals(name)) joiner.add("" + (i + 1));
             }
         }
-        return stringJoiner.toString();
+        return joiner.toString();
     }
 
     @Override
@@ -226,7 +225,7 @@ final class MapScreen extends Sheet {
         if (plan != null) {
             for (Chart.Stop stop : plan.stops()) {
                 if (stop.name().equals(station)) {
-                    show((int) stop.x(), (int) stop.z());
+                    show(stop.x(), stop.z());
                     return;
                 }
             }
@@ -480,12 +479,12 @@ final class MapScreen extends Sheet {
         }
 
         void done() {
-            MeshData meshData = b.build();
-            if (meshData == null) return;
+            MeshData mesh = b.build();
+            if (mesh == null) return;
             RenderSystem.enableBlend();
             RenderSystem.disableCull();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(meshData);
+            BufferUploader.drawWithShader(mesh);
             RenderSystem.enableCull();
         }
     }
@@ -767,12 +766,9 @@ final class MapScreen extends Sheet {
 
     private static int tint(Chart.Body body) {
         return body.kind() == 2 ? 0 : body.kind() == 1 ? 1 : switch(kind(body)) {
-            case RUN ->
-                3;
-            case WAIT ->
-                9;
-            default ->
-                12;
+            case RUN -> 3;
+            case WAIT -> 9;
+            default -> 12;
         };
     }
 
@@ -969,11 +965,11 @@ final class MapScreen extends Sheet {
         Train t = BoardScreen.train(body.id());
         r.add(Component.literal(body.name()));
         if (t == null) return r;
-        r.addAll(about(font, t, body.speed()));
+        r.addAll(about(t, body.speed()));
         return r;
     }
 
-    static List<Component> about(Font font, Train train, int speed) {
+    static List<Component> about(Train train, int speed) {
         List<Component> r = new ArrayList<>();
         Consumer<Component> add = r::add;
         add.accept(Component.empty()
@@ -1021,13 +1017,10 @@ final class MapScreen extends Sheet {
                     break;
                 }
                 if (bar.kind() == Kind.RUN && bar.to().equals(name)) {
-                    {
-                        long m = Math.round((bar.end() - time) / 1200.0);
-                        r.add(m < 1 ? Component.translatable("kreiat_dispatch.map.now", train.name())
-                                : Component.translatable("kreiat_dispatch.map."
-                                    + (i + 1 < all.size() && all.get(i + 1).kind() == Kind.RUN ? "pass" : "soon"),
-                                        train.name(), m));
-                    }
+                    long m = Math.round((bar.end() - time) / 1200.0);
+                    boolean passes = i + 1 < all.size() && all.get(i + 1).kind() == Kind.RUN;
+                    r.add(m < 1 ? Component.translatable("kreiat_dispatch.map.now", train.name())
+                            : Component.translatable("kreiat_dispatch.map." + (passes ? "pass" : "soon"), train.name(), m));
                     break;
                 }
             }

@@ -1275,7 +1275,7 @@ final class Stock {
                         && (load
                             ? x.point().shelf.have > 1000 || h.good().startsWith("item:") && x.point().shelf.have > 0
                             : aboard == job.first)
-                        && Dock.other(data, t, c.car, x)) {
+                        && Dock.other(t, c.car, x)) {
                     job.handling = null;
                     return false;
                 }
@@ -1366,7 +1366,7 @@ final class Stock {
         }
     }
 
-    static String dock(MinecraftServer server, DispatchData data, ShelfRec any, ServerLevel level, BlockPos pos) {
+    static String dock(DispatchData data, ShelfRec any, ServerLevel level, BlockPos pos) {
         ShelfRec shelf = any.point();
         if (Control.map() == null) return "no_map";
         if (pos != null) {

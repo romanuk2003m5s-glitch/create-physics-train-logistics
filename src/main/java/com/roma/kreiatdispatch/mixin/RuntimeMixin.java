@@ -40,14 +40,14 @@ public abstract class RuntimeMixin {
     }
 
     @Inject(method = "tickSelf", at = @At("HEAD"), cancellable = true)
-    private void kreiat$waitForWholeConsist(SableTrain car, AnalogControllerBlockEntity c, CallbackInfo callbackInfo) {
+    private void kreiat$waitForWholeConsist(SableTrain car, AnalogControllerBlockEntity c, CallbackInfo info) {
         if (!Service.frozen(car.id())) return;
         car.setTargetSpeed(0.0);
         if (Math.abs(car.speed()) > 0.001) {
             car.setServoBrake(true);
             if (c != null) c.setScheduleTargetPower(0);
         } else if (c != null && Service.strained(car.id())) c.setScheduleTargetPower(0);
-        callbackInfo.cancel();
+        info.cancel();
     }
 
     /**
@@ -56,7 +56,7 @@ public abstract class RuntimeMixin {
      * the station. Tell it that the goal is ahead.
      */
     @Inject(method = "tickPreTransit", at = @At("RETURN"))
-    private void kreiat$stopIsAlreadyAhead(AnalogControllerBlockEntity c, CallbackInfo callbackInfo) {
+    private void kreiat$stopIsAlreadyAhead(AnalogControllerBlockEntity c, CallbackInfo info) {
         if (leftStartEdge || path == null || path.hop() != null || path.station() == null
                 || !Service.serves(train.id())) {
             return;

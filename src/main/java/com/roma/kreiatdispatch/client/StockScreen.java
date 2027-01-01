@@ -154,7 +154,7 @@ final class StockScreen extends Sheet {
         }
         if (!chosen.isEmpty() && chosen() == null) chosen = "";
         if (!flags().toString().equals(shown)) rebuildWidgets();
-        int y = list.open(graphics, in, 72, side - 6, b), end = list.tall() ? side - 14 : side - 6, from = y;
+        int y = list.open(graphics, in, 72, side - 6, b), end = list.tall() ? side - 14 : side - 6;
         if (l.isEmpty()) {
             note(graphics, in + 7, y + 8, end - in - 12, t(look.isEmpty() ? "stock.none" : "fleet.nothing"), Skin.SOFT,
                     mx, my);
@@ -196,8 +196,8 @@ final class StockScreen extends Sheet {
         note(graphics, side + 2, TOP + 3, out - side - bw, Service.place(place), Skin.INK, mx, my);
         y = rows.open(graphics, side, 72, out, b);
         end = rows.tall() ? out - 8 : out;
-        for (AbstractWidget abstractWidget : new AbstractWidget[] {slide, drop}) {
-            if (abstractWidget != null) abstractWidget.visible = false;
+        for (AbstractWidget widget : new AbstractWidget[] {slide, drop}) {
+            if (widget != null) widget.visible = false;
         }
         List<Shelf> depot = shelves(place, 3);
         if (!depot.isEmpty()) {

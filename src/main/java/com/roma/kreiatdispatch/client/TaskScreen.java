@@ -442,10 +442,6 @@ final class TaskScreen extends Sheet {
         return r;
     }
 
-    private static String ids(Collection<UUID> l) {
-        return String.join(",", l.stream().map(UUID::toString).toList());
-    }
-
     private void queue() {
         List<Point> l = new ArrayList<>();
         if (mode == CARGO) {
@@ -473,28 +469,28 @@ final class TaskScreen extends Sheet {
                 drop = own.stream().filter(u -> !cars.contains(u)).toList();
         List<String> l = new ArrayList<>();
 
-        if (!drop.isEmpty()) l.add("=#" + ids(drop));
+        if (!drop.isEmpty()) l.add("=#" + Queue.ids(drop));
         Set<UUID> been = new HashSet<>();
         for (UUID u : cars) {
             for (Group group : Crew.groups()) {
                 if (group.cars().contains(u) && been.add(group.id())) {
                     l.add("+#" + group.id()
                             + (cars.containsAll(group.cars()) ? ""
-                                : ":" + ids(group.cars().stream().filter(cars::contains).toList())));
+                                : ":" + Queue.ids(group.cars().stream().filter(cars::contains).toList())));
                 }
             }
         }
         if (mode == CARGO) {
-            String fit = ids(cars.stream().filter(u -> Crew.fits(Crew.car(u), good)).toList());
+            String fit = Queue.ids(cars.stream().filter(u -> Crew.fits(Crew.car(u), good)).toList());
             l.addAll(List.of(from, "*#in:" + fit + "@" + good, to, "*#out:" + fit + "@" + good));
         } else if (mode == MOVE) {
-            l.addAll(List.of(place, "*#leave:" + ids(cars)));
+            l.addAll(List.of(place, "*#leave:" + Queue.ids(cars)));
         } else {
             for (Stop stop : stops) {
                 l.add(stop.place);
                 if (stop.act != STOP) {
-                    l.add(stop.act == LEAVE ? "*#leave:" + ids(cars(stop))
-                            : (stop.act == IN ? "*#in:" : "*#out:") + ids(cars(stop)) + "@" + stop.good);
+                    l.add(stop.act == LEAVE ? "*#leave:" + Queue.ids(cars(stop))
+                            : (stop.act == IN ? "*#in:" : "*#out:") + Queue.ids(cars(stop)) + "@" + stop.good);
                 }
             }
         }
@@ -606,17 +602,17 @@ final class TaskScreen extends Sheet {
     @Override
     void over(GuiGraphics graphics, int mx, int my) {
         String m = missing();
-        AbstractWidget abstractWidget = m == null ? null : field.get(m);
+        AbstractWidget widget = m == null ? null : field.get(m);
         if (m != null && mode == ROUTE && m.equals("stop")) {
             for (Stop stop : stops) {
                 if (stop.place == null) {
-                    abstractWidget = stop.where;
+                    widget = stop.where;
                     break;
                 }
             }
         }
-        if (abstractWidget != null && abstractWidget.visible && abstractWidget.active) {
-            frame(graphics, abstractWidget);
+        if (widget != null && widget.visible && widget.active) {
+            frame(graphics, widget);
         }
     }
 
@@ -626,9 +622,9 @@ final class TaskScreen extends Sheet {
         List<int[]> dots = new ArrayList<>();
         for (Stop stop : stops) {
             List<UUID> l = stop.act == STOP ? List.of() : here(stop).stream().filter(u -> suits(stop, u)).toList();
-            for (AbstractWidget abstractWidget : new AbstractWidget[] {stop.what, stop.where, stop.drop}) {
-                abstractWidget.setY(y);
-                abstractWidget.visible = y >= y0 - 1 && y + 18 <= y1 + 1;
+            for (AbstractWidget widget : new AbstractWidget[] {stop.what, stop.where, stop.drop}) {
+                widget.setY(y);
+                widget.visible = y >= y0 - 1 && y + 18 <= y1 + 1;
             }
             dots.add(new int[] {in + 4, y + 3});
             y += 21;

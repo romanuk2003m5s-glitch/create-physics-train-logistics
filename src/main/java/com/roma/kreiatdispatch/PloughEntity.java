@@ -116,8 +116,8 @@ public final class PloughEntity extends KineticBlockEntity implements PartialSaf
     }
 
     @Override
-    public List<BlockPos> addPropagationLocations(IRotate iRotate, BlockState state, List<BlockPos> all) {
-        super.addPropagationLocations(iRotate, state, all);
+    public List<BlockPos> addPropagationLocations(IRotate gear, BlockState state, List<BlockPos> all) {
+        super.addPropagationLocations(gear, state, all);
         for (BlockPos pos : BlockPos.betweenClosed(getBlockPos().offset(-1, -1, -1), getBlockPos().offset(1, 1, 1))) {
             if (!pos.equals(getBlockPos()) && level.isLoaded(pos) && level.getBlockState(pos) == state
                     && !all.contains(pos)) {
@@ -189,7 +189,7 @@ public final class PloughEntity extends KineticBlockEntity implements PartialSaf
                 }
             }
         }
-        return (int) Math.clamp(Math.round(best + .3), Plough.DOWN, 0);
+        return Math.clamp(Math.round(best + .3), Plough.DOWN, 0);
     }
 
     void work(boolean on) {
@@ -251,7 +251,7 @@ public final class PloughEntity extends KineticBlockEntity implements PartialSaf
         done += Math.min(1, Math.abs(getSpeed()) / 100 / Math.max(hard, .05f));
         crack((int) done);
         if (level.getGameTime() % 5 == 0) {
-            level.playSound(null, target, state.getSoundType().getHitSound(), SoundSource.BLOCKS, .5f, 1);
+            level.playSound(null, target, state.getSoundType(level, target, null).getHitSound(), SoundSource.BLOCKS, .5f, 1);
         }
         if (done < 10) return;
         crack(-1);

@@ -37,21 +37,21 @@ public final class PointJei implements IModPlugin {
         r.addGhostIngredientHandler(PointScreen.class, new IGhostIngredientHandler<>() {
 
             @Override
-            public <I> List<Target<I>> getTargetsTyped(PointScreen pointScreen, ITypedIngredient<I> i, boolean start) {
+            public <I> List<Target<I>> getTargetsTyped(PointScreen screen, ITypedIngredient<I> i, boolean start) {
                 List<Target<I>> r = new ArrayList<>();
-                if (pointScreen.fits(i.getIngredient())) {
-                    for (int k = 0; k < pointScreen.slots(); k++) {
+                if (screen.fits(i.getIngredient())) {
+                    for (int k = 0; k < screen.slots(); k++) {
                         int n = k;
                         r.add(new Target<I>() {
 
                             @Override
                             public Rect2i getArea() {
-                                return pointScreen.slot(n);
+                                return screen.slot(n);
                             }
 
                             @Override
                             public void accept(I x) {
-                                pointScreen.put(x, n);
+                                screen.put(x, n);
                             }
                         });
                     }
@@ -63,9 +63,9 @@ public final class PointJei implements IModPlugin {
             public void onComplete() {}
 
             @Override
-            public <I> boolean quickMove(PointScreen pointScreen, ITypedIngredient<I> i) {
-                if (!pointScreen.fits(i.getIngredient())) return false;
-                pointScreen.put(i.getIngredient(), -1);
+            public <I> boolean quickMove(PointScreen screen, ITypedIngredient<I> i) {
+                if (!screen.fits(i.getIngredient())) return false;
+                screen.put(i.getIngredient(), -1);
                 return true;
             }
         });

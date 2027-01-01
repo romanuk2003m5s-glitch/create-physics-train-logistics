@@ -100,7 +100,7 @@ public final class BoardScreen extends Sheet {
         if (mode == 0) return;
         int w = font.width(t("board.show", 60)) + 22, end = left + wide + 2 - Math.min(130, wide / 3);
         hint(addRenderableWidget(new Pick(end - w, bottom() + 9, w, 18, () -> t("board.show", SPANS[span]),
-                () -> Arrays.stream(SPANS).mapToObj(n -> (Component) t("board.show", n)).toList(), () -> span,
+                () -> Arrays.stream(SPANS).mapToObj(n -> t("board.show", n)).toList(), () -> span,
                 i -> span = i)), "board.span");
     }
 
@@ -287,22 +287,18 @@ public final class BoardScreen extends Sheet {
         long now = now();
         r.add(Component.literal(train.name()));
         switch(b.kind()) {
-            case RUN ->
-                r.add(t("board.tip.run", Service.place(b.from()), Service.place(bit.to)));
-            case STAND ->
-                {
-                    r.add(t("board.tip.stand", Service.place(b.from())));
-                    if (bit.job != null) r.add(bit.job.what());
-                }
-            case FREE ->
-                r.add(idle(train));
-            case WAIT ->
-                {
-                    String why = "reason." + b.why().name().toLowerCase(Locale.ROOT);
-                    boolean who = b.other() != null && !b.other().isEmpty();
-                    r.add(t("board.tip.wait", Service.place(b.from())));
-                    if (b.why() != Journal.Why.NONE) r.add(who ? t(why + ".by", b.other()) : t(why));
-                }
+            case RUN -> r.add(t("board.tip.run", Service.place(b.from()), Service.place(bit.to)));
+            case STAND -> {
+                r.add(t("board.tip.stand", Service.place(b.from())));
+                if (bit.job != null) r.add(bit.job.what());
+            }
+            case FREE -> r.add(idle(train));
+            case WAIT -> {
+                String why = "reason." + b.why().name().toLowerCase(Locale.ROOT);
+                boolean who = b.other() != null && !b.other().isEmpty();
+                r.add(t("board.tip.wait", Service.place(b.from())));
+                if (b.why() != Journal.Why.NONE) r.add(who ? t(why + ".by", b.other()) : t(why));
+            }
         }
         r.add((bit.end <= now ? t("board.was", time(now - bit.end)) : b.start() > now
                 ? t("board.from", time(b.start() - now), time(bit.end - b.start()))
@@ -515,7 +511,7 @@ public final class BoardScreen extends Sheet {
             py.put(rows.get(i), n < 2 ? (top + foot) / 2 : top + (foot - top) * i / (n - 1));
         }
 
-        int last = -99, sx = c0 - 14;
+        int sx = c0 - 14;
         if (n > 1) graphics.fill(sx - 1, top, sx + 2, foot, Skin.SHINE);
         for (int pass = 0; pass < 2; pass++) {
             for (String s : rows) {

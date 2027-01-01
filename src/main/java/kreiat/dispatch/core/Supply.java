@@ -123,12 +123,6 @@ public final class Supply {
             for (Drop drop : drops.subList(i + 1, drops.size())) n += drop.amount;
             return n;
         }
-
-        public Haul without(int i) {
-            List<Drop> l = new ArrayList<>(drops);
-            l.remove(i);
-            return new Haul(train, good, from, l, priority, l.isEmpty() ? Map.of() : also);
-        }
     }
 
     public interface Way {
@@ -159,7 +153,7 @@ public final class Supply {
                 Shelf shelf = null;
                 for (Shelf s : shelves) {
                     if (s.role == Role.STORE && s.owner.equals(truck.owner) && s.good.equals(e.getKey())
-                            && s.room - coming(s, all, known) > 0
+                            && s.room - coming(s, all) > 0
                             && way.blocks(truck.train, truck.at, s.place) < Planner.INF
                             && truck.load.aboard(s.good, List.of(s.place)) > 0) {
                         if (shelf == null || left(s, all, known) < left(shelf, all, known)) shelf = s;
@@ -169,7 +163,7 @@ public final class Supply {
                 long has = truck.load.aboard(shelf.good, List.of(shelf.place));
                 if (has < shelf.target / 20) continue;
                 Haul haul = more(new Haul(truck.train, shelf.good, null,
-                        List.of(new Drop(shelf.place, Math.min(has, shelf.room - coming(shelf, all, known)))),
+                        List.of(new Drop(shelf.place, Math.min(has, shelf.room - coming(shelf, all)))),
                         priority(shelf, all, known)), has, shelves, truck, all, known, way);
                 haul = along(haul, shelves, truck, all, known, way);
                 free.remove(truck.train);
@@ -206,9 +200,9 @@ public final class Supply {
                         continue;
                     }
                     double lead = (go + haul) / speed + 2 * handling;
-                    double lacks = shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all, known);
-                    boolean needs = shelf.have + coming(shelf, all, known) - shelf.rate * lead < low * shelf.target;
-                    long space = shelf.room - coming(shelf, all, known), there = from.have - leaving(from, all, known);
+                    double lacks = shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all);
+                    boolean needs = shelf.have + coming(shelf, all) - shelf.rate * lead < low * shelf.target;
+                    long space = shelf.room - coming(shelf, all), there = from.have - leaving(from, all, known);
 
                     there += (long) Math.min(from.rate * go / speed, from.room);
                     long amount = Math.min(Math.min(space, there), fits);
@@ -260,8 +254,8 @@ public final class Supply {
             if (haul.from != null) stops.add(haul.from);
             for (Drop drop : drops) stops.add(drop.place);
             double lead = base / speed + 2 * handling;
-            long n = (long) Math.min(Math.min(spare, shelf.room - coming(shelf, all, known)),
-                    shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all, known));
+            long n = (long) Math.min(Math.min(spare, shelf.room - coming(shelf, all)),
+                    shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all));
 
             n = Math.min(n,
                     (haul.from == null ? truck.load.aboard(haul.good, stops)
@@ -304,7 +298,7 @@ public final class Supply {
         rest.sort(Comparator.comparingDouble(s -> left(s, all, known)));
         for (Shelf shelf : rest) {
             if (also.containsKey(shelf.good) || also.size() >= ALONG) continue;
-            long n = Math.min((long) (space * shelf.room), shelf.room - coming(shelf, all, known));
+            long n = Math.min((long) (space * shelf.room), shelf.room - coming(shelf, all));
             if (haul.from == null) {
                 n = Math.min(n, truck.load.aboard(shelf.good, stops));
             } else {
@@ -320,7 +314,7 @@ public final class Supply {
                 double lead = way.blocks(truck.train, haul.from, to) / speed + 2 * handling;
                 n = (long) Math.min(Math.min(n, f.have - leaving(f, all, known)),
                         Math.min(left * room,
-                            shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all, known)));
+                            shelf.target + shelf.rate * lead - shelf.have - coming(shelf, all)));
                 if (n < Math.max(1, shelf.target / 10)) continue;
                 left -= n / (double) room;
             }
@@ -346,7 +340,7 @@ public final class Supply {
         return true;
     }
 
-    private static long coming(Shelf shelf, List<Haul> all, Map<String, Truck> known) {
+    private static long coming(Shelf shelf, List<Haul> all) {
         long n = 0;
         for (Haul haul : all) n += haul.to(shelf.place, shelf.good);
         return n;
@@ -369,7 +363,7 @@ public final class Supply {
     }
 
     private double left(Shelf shelf, List<Haul> all, Map<String, Truck> known) {
-        return shelf.target <= 0 ? 1 : (shelf.have + coming(shelf, all, known) - shelf.rate * ahead) / shelf.target;
+        return shelf.target <= 0 ? 1 : (shelf.have + coming(shelf, all) - shelf.rate * ahead) / shelf.target;
     }
 
     private int priority(Shelf shelf, List<Haul> all, Map<String, Truck> known) {

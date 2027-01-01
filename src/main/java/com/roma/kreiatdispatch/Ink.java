@@ -28,26 +28,26 @@ public record Ink(int kind, int color, int x, int y, int a, int b, List<String> 
     static CompoundTag save(List<Ink> l) {
         CompoundTag tag = new CompoundTag();
         int[] n = new int[l.size() * 7];
-        ListTag listTag = new ListTag();
+        ListTag list = new ListTag();
         int i = 0;
         for (Ink ink : l) {
             for (int v : new int[] {ink.kind, ink.color, ink.x, ink.y, ink.a, ink.b, ink.words.size()}) {
                 n[i++] = v;
             }
-            for (String w : ink.words) listTag.add(StringTag.valueOf(w));
+            for (String w : ink.words) list.add(StringTag.valueOf(w));
         }
         tag.putIntArray("N", n);
-        tag.put("S", listTag);
+        tag.put("S", list);
         return tag;
     }
 
     static List<Ink> load(CompoundTag tag) {
         int[] n = tag.getIntArray("N");
-        ListTag listTag = tag.getList("S", Tag.TAG_STRING);
+        ListTag list = tag.getList("S", Tag.TAG_STRING);
         List<Ink> l = new ArrayList<>();
         for (int i = 0, k = 0; i + 6 < n.length; i += 7) {
             List<String> w = new ArrayList<>();
-            for (int j = 0; j < n[i + 6]; j++) w.add(listTag.getString(k++));
+            for (int j = 0; j < n[i + 6]; j++) w.add(list.getString(k++));
             l.add(new Ink(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], w));
         }
         return l;

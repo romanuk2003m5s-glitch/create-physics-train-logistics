@@ -134,7 +134,7 @@ public final class Choice {
         double ticks = best.blocks / Stock.SUPPLY.speed + 600 * ask.stops.size();
         for (String g : ask.goods) ticks += handling(data, p, ask, g, best.cars);
         return new Answer(ask.no, Optional.of(best.loco), best.cars, best.blocks < 1e6 && !ask.stops.isEmpty()
-                ? (int) Math.clamp(Math.round(ticks / 1200), 1, 999) : -1, best.way, Component.empty(), false);
+                ? Math.clamp(Math.round(ticks / 1200), 1, 999) : -1, best.way, Component.empty(), false);
     }
 
     private static Answer wrong(Ask ask, String why) {

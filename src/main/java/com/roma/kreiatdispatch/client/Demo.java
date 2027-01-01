@@ -197,7 +197,7 @@ final class Demo extends PonderElementBase implements PonderOverlayElement {
     }
 
     @Override
-    public void render(PonderScene scene, PonderUI ponderUI, GuiGraphics graphics, float partial) {
+    public void render(PonderScene scene, PonderUI ui, GuiGraphics graphics, float partial) {
         double up = (was + (shown - was) * (double) partial) / SLIDE;
         if (up <= 0 || screen == null) return;
         double k = Minecraft.getInstance().getWindow().getGuiScale(),
@@ -226,12 +226,12 @@ final class Demo extends PonderElementBase implements PonderOverlayElement {
         var font = Minecraft.getInstance().font;
         var l = font.split(Component.literal(text.get()), Math.min(360, graphics.guiWidth() - 60));
         int w = l.stream().mapToInt(font::width).max().orElse(0), h = l.size() * 9, x = (graphics.guiWidth() - w) / 2;
-        BoxElement boxElement = new BoxElement()
+        BoxElement box = new BoxElement()
                 .withBackground(BoxElement.COLOR_BACKGROUND_FLAT)
                 .gradientBorder(TextWindowElement.COLOR_WINDOW_BORDER);
-        boxElement.at(x - 6, (int) y + 3, 400);
-        boxElement.withBounds(w + 12, h + 2);
-        boxElement.render(graphics);
+        box.at(x - 6, (int) y + 3, 400);
+        box.withBounds(w + 12, h + 2);
+        box.render(graphics);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 500);
         for (int i = 0; i < l.size(); i++) {
@@ -453,9 +453,9 @@ final class Demo extends PonderElementBase implements PonderOverlayElement {
             for (UUID[] r : rows) cells.add(new ArrayList<>());
             for (Tag x : tag.getList("blocks", Tag.TAG_COMPOUND)) {
                 CompoundTag b = (CompoundTag) x;
-                ListTag listTag = b.getList("pos", Tag.TAG_INT);
-                cells.get(listTag.getInt(2) / 4)
-                        .add(new Portrait.Cell(new BlockPos(listTag.getInt(0), listTag.getInt(1), listTag.getInt(2)),
+                ListTag list = b.getList("pos", Tag.TAG_INT);
+                cells.get(list.getInt(2) / 4)
+                        .add(new Portrait.Cell(new BlockPos(list.getInt(0), list.getInt(1), list.getInt(2)),
                             all.get(b.getInt("state")), b.contains("nbt") ? b.getCompound("nbt") : null));
             }
             for (int i = 0; i < rows.length; i++) {

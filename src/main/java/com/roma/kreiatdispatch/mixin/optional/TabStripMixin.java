@@ -18,7 +18,7 @@ public abstract class TabStripMixin {
     public NonNullList<ItemStack> items;
 
     @Inject(method = "scrollTo", at = @At("HEAD"))
-    private void kreiat$row(float to, CallbackInfo callbackInfo) {
+    private void kreiat$row(float to, CallbackInfo info) {
         Strip.row(items);
     }
 }

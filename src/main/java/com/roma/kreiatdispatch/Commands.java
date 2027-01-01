@@ -17,6 +17,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import kreiat.dispatch.core.Supply.Role;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -35,123 +36,154 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
 import static net.minecraft.commands.Commands.*;
 
 final class Commands {
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        var names = (SuggestionProvider<CommandSourceStack>) (c,
-                b) -> SharedSuggestionProvider.suggest(DispatchData.get(c.getSource().getServer())
-                    .trains.values()
-                    .stream()
-                    .map(t -> '"' + t.name + '"'),
-                b);
-        var stations = (SuggestionProvider<CommandSourceStack>) (c,
-                b) -> SharedSuggestionProvider.suggest(Service.stations(c.getSource().getEntity() == null ? null
-                    : c.getSource().getEntity().getUUID()).stream().map(x -> '"' + x + '"'),
-                b);
-        d.register(literal("kdispatch").then(literal("take")
-                .then(argument("name", StringArgumentType.greedyString()).executes(Commands::take))).then(literal("map")
-                .requires(x -> x.hasPermission(2))
-                .executes(Commands::map)).then(literal("list")
-                .executes(Commands::list)).then(literal("run")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("times", IntegerArgumentType.integer(1, 1000)).then(argument("stations",
-                        StringArgumentType.greedyString()).executes(Commands::run))))).then(literal("every")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("minutes", IntegerArgumentType.integer(1, 1440)).then(argument("stations",
-                        StringArgumentType.greedyString()).executes(Commands::every))))).then(literal("forecast")
-                .executes(Commands::forecast)).then(literal("store")
-                .then(argument("station", StringArgumentType.string())
-                    .suggests(stations)
-                    .then(argument("target", IntegerArgumentType.integer(1))
-                        .executes(c -> shelf(c, Role.STORE, false))
-                        .then(argument("pos", BlockPosArgument.blockPos())
-                            .executes(c -> shelf(c, Role.STORE, false))
-                            .then(argument("good",
-                                StringArgumentType.greedyString()).executes(c -> shelf(c, Role.STORE,
-                                    false))))))).then(literal("source")
-                .then(argument("station", StringArgumentType.string())
-                    .suggests(stations)
-                    .executes(c -> shelf(c, Role.SOURCE, false))
-                    .then(argument("pos", BlockPosArgument.blockPos())
-                        .executes(c -> shelf(c, Role.SOURCE, false))
-                        .then(argument("good",
-                            StringArgumentType.greedyString()).executes(c -> shelf(c, Role.SOURCE,
-                                false)))))).then(literal("fuel")
-                .then(argument("station", StringArgumentType.string())
-                    .suggests(stations)
-                    .then(argument("target", IntegerArgumentType.integer(1))
-                        .executes(c -> shelf(c, Role.STORE, true))
-                        .then(argument("pos", BlockPosArgument.blockPos())
-                            .executes(c -> shelf(c, Role.STORE, true))
-                            .then(argument("good",
-                                StringArgumentType.greedyString()).executes(c -> shelf(c, Role.STORE,
-                                    true))))))).then(literal("depot")
-                .then(argument("station", StringArgumentType.string())
-                    .suggests(stations)
-                    .then(argument("on", BoolArgumentType.bool()).executes(Commands::depot)))).then(literal("shelves")
-                .executes(Commands::shelves)
-                .then(literal("remove").then(argument("number",
-                    IntegerArgumentType.integer(1)).executes(Commands::removeShelf)))
-                .then(literal("dock").then(argument("number", IntegerArgumentType.integer(1))
-                    .executes(c -> dock(c, true))
-                    .then(literal("auto").executes(c -> dock(c, false)))
-                    .then(argument("pos",
-                        BlockPosArgument.blockPos()).executes(c -> dock(c, true)))))).then(literal("wagons")
-                .executes(Commands::wagons)
-                .then(literal("leave").then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("from", IntegerArgumentType.integer(2, 999)).then(argument("name",
-                        StringArgumentType.greedyString()).executes(c -> shunt(c, false))))))
-                .then(literal("take").then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("name", StringArgumentType.greedyString())
-                        .suggests(Commands::left)
-                        .executes(c -> shunt(c, true)))))
-                .then(literal("forget").then(argument("name", StringArgumentType.greedyString())
-                    .suggests(Commands::left)
-                    .executes(Commands::forget)))).then(literal("cargo")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("on",
-                        BoolArgumentType.bool()).executes(c -> with(c,
-                            t -> t.cargo = BoolArgumentType.getBool(c, "on")))))).then(literal("hold")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("on", BoolArgumentType.bool()).executes(c -> with(c,
-                        t -> Control.hold(t, BoolArgumentType.getBool(c, "on"))))))).then(literal("kind")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("kind", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(KINDS, b))
-                        .executes(Commands::kind)))).then(literal("driver")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .then(argument("animal", ResourceLocationArgument.id())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(DRIVERS, b))
-                        .executes(Commands::driver)))).then(literal("buttons")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .executes(Commands::buttons))).then(literal("go")
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .executes(c -> with(c, Control::go)))).then(literal("resume")
-                .executes(Commands::resumeNear)
-                .then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .executes(c -> with(c, Service::accept)))).then(literal("last")
-                .then(argument("train", StringArgumentType.string()).suggests(names).executes(c -> with(c, t -> {
-            if (t.run != null) t.run.left = 1;
-        }))))
-                .then(literal("cancel").then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .executes(Commands::cancel)))
-                .then(literal("release").then(argument("train", StringArgumentType.string())
-                    .suggests(names)
-                    .executes(Commands::release))));
+        SuggestionProvider<CommandSourceStack> names = (c, b) -> suggest(DispatchData.get(c.getSource().getServer())
+                .trains.values()
+                .stream()
+                .map(t -> t.name), b);
+        SuggestionProvider<CommandSourceStack> stations = (c, b) -> {
+            var who = c.getSource().getEntity();
+            return suggest(Service.stations(who == null ? null : who.getUUID()).stream(), b);
+        };
+        d.register(literal("kdispatch")
+                .then(literal("take")
+                        .then(argument("name", StringArgumentType.greedyString()).executes(Commands::take)))
+                .then(literal("map")
+                        .requires(x -> x.hasPermission(2))
+                        .executes(Commands::map))
+                .then(literal("list").executes(Commands::list))
+                .then(literal("run")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("times", IntegerArgumentType.integer(1, 1000))
+                                        .then(argument("stations", StringArgumentType.greedyString())
+                                                .executes(Commands::run)))))
+                .then(literal("every")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("minutes", IntegerArgumentType.integer(1, 1440))
+                                        .then(argument("stations", StringArgumentType.greedyString())
+                                                .executes(Commands::every)))))
+                .then(literal("forecast").executes(Commands::forecast))
+                .then(literal("store")
+                        .then(argument("station", StringArgumentType.string())
+                                .suggests(stations)
+                                .then(argument("target", IntegerArgumentType.integer(1))
+                                        .executes(c -> shelf(c, Role.STORE, false))
+                                        .then(argument("pos", BlockPosArgument.blockPos())
+                                                .executes(c -> shelf(c, Role.STORE, false))
+                                                .then(argument("good", StringArgumentType.greedyString())
+                                                        .executes(c -> shelf(c, Role.STORE, false)))))))
+                .then(literal("source")
+                        .then(argument("station", StringArgumentType.string())
+                                .suggests(stations)
+                                .executes(c -> shelf(c, Role.SOURCE, false))
+                                .then(argument("pos", BlockPosArgument.blockPos())
+                                        .executes(c -> shelf(c, Role.SOURCE, false))
+                                        .then(argument("good", StringArgumentType.greedyString())
+                                                .executes(c -> shelf(c, Role.SOURCE, false))))))
+                .then(literal("fuel")
+                        .then(argument("station", StringArgumentType.string())
+                                .suggests(stations)
+                                .then(argument("target", IntegerArgumentType.integer(1))
+                                        .executes(c -> shelf(c, Role.STORE, true))
+                                        .then(argument("pos", BlockPosArgument.blockPos())
+                                                .executes(c -> shelf(c, Role.STORE, true))
+                                                .then(argument("good", StringArgumentType.greedyString())
+                                                        .executes(c -> shelf(c, Role.STORE, true)))))))
+                .then(literal("depot")
+                        .then(argument("station", StringArgumentType.string())
+                                .suggests(stations)
+                                .then(argument("on", BoolArgumentType.bool()).executes(Commands::depot))))
+                .then(literal("shelves")
+                        .executes(Commands::shelves)
+                        .then(literal("remove")
+                                .then(argument("number", IntegerArgumentType.integer(1))
+                                        .executes(Commands::removeShelf)))
+                        .then(literal("dock")
+                                .then(argument("number", IntegerArgumentType.integer(1))
+                                        .executes(c -> dock(c, true))
+                                        .then(literal("auto").executes(c -> dock(c, false)))
+                                        .then(argument("pos", BlockPosArgument.blockPos())
+                                                .executes(c -> dock(c, true))))))
+                .then(literal("wagons")
+                        .executes(Commands::wagons)
+                        .then(literal("leave")
+                                .then(argument("train", StringArgumentType.string())
+                                        .suggests(names)
+                                        .then(argument("from", IntegerArgumentType.integer(2, 999))
+                                                .then(argument("name", StringArgumentType.greedyString())
+                                                        .executes(c -> shunt(c, false))))))
+                        .then(literal("take")
+                                .then(argument("train", StringArgumentType.string())
+                                        .suggests(names)
+                                        .then(argument("name", StringArgumentType.greedyString())
+                                                .suggests(Commands::left)
+                                                .executes(c -> shunt(c, true)))))
+                        .then(literal("forget")
+                                .then(argument("name", StringArgumentType.greedyString())
+                                        .suggests(Commands::left)
+                                        .executes(Commands::forget))))
+                .then(literal("cargo")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("on", BoolArgumentType.bool())
+                                        .executes(c -> with(c, t -> t.cargo = BoolArgumentType.getBool(c, "on"))))))
+                .then(literal("hold")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("on", BoolArgumentType.bool())
+                                        .executes(c -> with(c, t -> Control.hold(t, BoolArgumentType.getBool(c, "on")))))))
+                .then(literal("kind")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("kind", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(KINDS, b))
+                                        .executes(Commands::kind))))
+                .then(literal("driver")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .then(argument("animal", ResourceLocationArgument.id())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(DRIVERS, b))
+                                        .executes(Commands::driver))))
+                .then(literal("buttons")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(Commands::buttons)))
+                .then(literal("go")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(c -> with(c, Control::go))))
+                .then(literal("resume")
+                        .executes(Commands::resumeNear)
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(c -> with(c, Service::accept))))
+                .then(literal("last")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(c -> with(c, Commands::last))))
+                .then(literal("cancel")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(Commands::cancel)))
+                .then(literal("release")
+                        .then(argument("train", StringArgumentType.string())
+                                .suggests(names)
+                                .executes(Commands::release))));
+    }
+
+    private static void last(TrainRec t) {
+        if (t.run != null) t.run.left = 1;
+    }
+
+    private static CompletableFuture<Suggestions> suggest(Stream<String> names, SuggestionsBuilder b) {
+        return SharedSuggestionProvider.suggest(names.map(x -> '"' + x + '"'), b);
     }
 
     private static CompletableFuture<Suggestions> left(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder b) {
@@ -166,7 +198,7 @@ final class Commands {
         return StringArgumentType.getString(ctx, key).replace("\"", "").replace("|", " ").trim();
     }
 
-    private static boolean sees(CommandContext<CommandSourceStack> ctx, java.util.UUID owner) {
+    private static boolean sees(CommandContext<CommandSourceStack> ctx, UUID owner) {
         var e = ctx.getSource().getEntity();
         return ctx.getSource().hasPermission(2) || e != null && e.getUUID().equals(owner);
     }
@@ -580,7 +612,7 @@ final class Commands {
         }
         if (r.ops.stream().allMatch(String::isEmpty)) r.ops.clear();
         if (r.stops.isEmpty() && pre.isEmpty()) throw fail("no_station", "");
-        if (!pre.isEmpty()) Build.fits(train, all, r.stops);
+        if (!pre.isEmpty()) Build.fits(all, r.stops);
         if (!taken.isEmpty()) r.wagons = taken.get(0).name;
 
         train.run = r;
@@ -660,28 +692,21 @@ final class Commands {
             if (t == null) throw fail("unknown", "?");
             if (!may(player, t)) throw fail("not_yours", t.ownerName);
             switch(o.action()) {
-                case "run", "build" ->
-                    {
-                        if (o.stops().size() > 32 || o.minutes() < -1 || o.minutes() > 1440) return null;
-                        if (t.run != null && t.run.tug != null) throw fail("busy", t.name);
-                        if (!launch(player.server, Fleet.who(player), t, o.stops(), o.minutes())) {
-                            return Component.translatable("kreiat_dispatch.build.none");
-                        }
+                case "run", "build" -> {
+                    if (o.stops().size() > 32 || o.minutes() < -1 || o.minutes() > 1440) return null;
+                    if (t.run != null && t.run.tug != null) throw fail("busy", t.name);
+                    if (!launch(player.server, Fleet.who(player), t, o.stops(), o.minutes())) {
+                        return Component.translatable("kreiat_dispatch.build.none");
                     }
-                case "cancel" ->
-                    stop(t);
-                case "hold" ->
-                    Control.hold(t, !t.hold);
-                case "go" ->
-                    Control.go(t);
-                case "resume" ->
-                    Service.accept(t);
-                case "cargo" ->
-                    t.cargo = !t.cargo;
-                default ->
-                    {
-                        return null;
-                    }
+                }
+                case "cancel" -> stop(t);
+                case "hold" -> Control.hold(t, !t.hold);
+                case "go" -> Control.go(t);
+                case "resume" -> Service.accept(t);
+                case "cargo" -> t.cargo = !t.cargo;
+                default -> {
+                    return null;
+                }
             }
             DispatchData.get(player.server).setDirty();
             return null;
@@ -744,40 +769,36 @@ final class Commands {
             if (x == null) return null;
             if (!owns(player, x)) throw fail("not_yours", x.ownerName);
             switch(o.action()) {
-                case "target" ->
-                    {
-                        if (x.shelf.role == Role.STORE && o.target() > 0) {
-                            x.shelf.target = o.target() * unit(x);
-                            for (var w : x.point().list) {
-                                if (x.head != null && Feed.fits(player.level(), w.item, Stock.icon(x.shelf.good))) {
-                                    w.target = o.target();
-                                    break;
-                                }
+                case "target" -> {
+                    if (x.shelf.role == Role.STORE && o.target() > 0) {
+                        x.shelf.target = o.target() * unit(x);
+                        for (var w : x.point().list) {
+                            if (x.head != null && Feed.fits(player.level(), w.item, Stock.icon(x.shelf.good))) {
+                                w.target = o.target();
+                                break;
                             }
                         }
                     }
-                case "dock", "auto" ->
-                    {
-                        String wrong = Stock.dock(player.server, data, x, player.serverLevel(),
-                                o.action().equals("dock") ? o.at() : null);
-                        if (wrong != null) throw fail(wrong);
+                }
+                case "dock", "auto" -> {
+                    String wrong = Stock.dock(data, x, player.serverLevel(),
+                            o.action().equals("dock") ? o.at() : null);
+                    if (wrong != null) throw fail(wrong);
+                }
+                case "remove" -> {
+                    var h = x.point();
+                    var icon = Stock.icon(x.shelf.good);
+                    if (x.head != null) h.list.removeIf(w -> Feed.fits(player.level(), w.item, icon));
+                    if (x.head == null || h.list.isEmpty()) {
+                        data.remove(x);
+                    } else {
+                        Stock.look(player.server, data, h);
                     }
-                case "remove" ->
-                    {
-                        var h = x.point();
-                        var icon = Stock.icon(x.shelf.good);
-                        if (x.head != null) h.list.removeIf(w -> Feed.fits(player.level(), w.item, icon));
-                        if (x.head == null || h.list.isEmpty()) {
-                            data.remove(x);
-                        } else {
-                            Stock.look(player.server, data, h);
-                        }
-                        Feed.renew(data);
-                    }
-                default ->
-                    {
-                        return null;
-                    }
+                    Feed.renew(data);
+                }
+                default -> {
+                    return null;
+                }
             }
             data.setDirty();
             return null;
@@ -810,12 +831,12 @@ final class Commands {
         return 1;
     }
 
-    private static long unit(DispatchData.ShelfRec shelfRec) {
-        return shelfRec.shelf.good.startsWith("fluid:") ? 1000 : 1;
+    private static long unit(DispatchData.ShelfRec rec) {
+        return rec.shelf.good.startsWith("fluid:") ? 1000 : 1;
     }
 
-    static boolean owns(ServerPlayer player, DispatchData.ShelfRec shelfRec) {
-        return player.hasPermissions(2) || player.getUUID().toString().equals(shelfRec.shelf.owner);
+    static boolean owns(ServerPlayer player, DispatchData.ShelfRec rec) {
+        return player.hasPermissions(2) || player.getUUID().toString().equals(rec.shelf.owner);
     }
 
     static List<Wire.Shelf> shelves(ServerPlayer player) {
@@ -859,25 +880,31 @@ final class Commands {
         Control.rebuild();
     }
 
+    private static String good(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        String good;
+        try {
+            good = StringArgumentType.getString(ctx, "good").trim();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        if (good.equals("*")) return Cargo.ALL;
+        if (good.startsWith("item:") || good.startsWith("fluid:")) return good;
+        var id = ResourceLocation.tryParse(good);
+        if (id != null && BuiltInRegistries.FLUID.containsKey(id)) return "fluid:" + id;
+        if (id != null && BuiltInRegistries.ITEM.containsKey(id)) return "item:" + id;
+        throw fail("bad_good");
+    }
+
     private static int shelf(CommandContext<CommandSourceStack> ctx, Role role,
             boolean fuel) throws CommandSyntaxException {
         var src = ctx.getSource();
-        String place = StringArgumentType.getString(ctx, "station"), good = null;
+        String place = StringArgumentType.getString(ctx, "station");
         if (!Service.stationExists(place)) throw fail("no_station", place);
         BlockPos pos = block(ctx);
-        try {
-            good = StringArgumentType.getString(ctx, "good").trim();
-            if (good.equals("*")) good = Cargo.ALL;
-            if (!good.startsWith("item:") && !good.startsWith("fluid:")) {
-                var id = ResourceLocation.tryParse(good);
-                good = id != null && BuiltInRegistries.FLUID.containsKey(id) ? "fluid:" + id
-                        : id != null && BuiltInRegistries.ITEM.containsKey(id) ? "item:" + id : null;
-                if (good == null) throw fail("bad_good");
-            }
-        } catch (IllegalArgumentException e) {}
+        String good = good(ctx);
         long target = role == Role.SOURCE ? 0 : IntegerArgumentType.getInteger(ctx, "target");
         DispatchData data = DispatchData.get(src.getServer());
-        java.util.UUID owner = src.getEntity() == null ? new java.util.UUID(0, 0) : src.getEntity().getUUID();
+        UUID owner = src.getEntity() == null ? new UUID(0, 0) : src.getEntity().getUUID();
         String wrong = Stock.add(src.getServer(), data, src.getLevel(), pos, place, good, owner, src.getTextName(),
                 role, target, fuel);
         if (wrong != null) throw fail(wrong);
@@ -894,24 +921,24 @@ final class Commands {
         return 1;
     }
 
-    private static Component line(DispatchData.ShelfRec shelfRec) {
-        var s = shelfRec.shelf;
+    private static Component line(DispatchData.ShelfRec rec) {
+        var s = rec.shelf;
         return Component.translatable("kreiat_dispatch.shelf."
-                + (shelfRec.fuel ? "fuel" : s.role.name().toLowerCase(Locale.ROOT)),
-                s.place, Pointer.goods(shelfRec), Stock.amount(s.good, s.have), Stock.amount(s.good, s.target),
+                + (rec.fuel ? "fuel" : s.role.name().toLowerCase(Locale.ROOT)),
+                s.place, Pointer.goods(rec), Stock.amount(s.good, s.have), Stock.amount(s.good, s.target),
                 Stock.amount(s.good, s.room))
-                    .append(shelfRec.dock == null ? Component.translatable("kreiat_dispatch.shelf.no_dock")
+                    .append(rec.dock == null ? Component.translatable("kreiat_dispatch.shelf.no_dock")
                         : Component.empty())
-                    .append(problem(shelfRec));
+                    .append(problem(rec));
     }
 
-    private static Component problem(DispatchData.ShelfRec shelfRec) {
-        return shelfRec.problem.isEmpty() ? Component.empty() : Component.literal(" | ").append(trouble(shelfRec));
+    private static Component problem(DispatchData.ShelfRec shelf) {
+        return shelf.problem.isEmpty() ? Component.empty() : Component.literal(" | ").append(trouble(shelf));
     }
 
-    static Component trouble(DispatchData.ShelfRec shelfRec) {
-        return Component.translatable("kreiat_dispatch.shelf.problem." + shelfRec.problem.split(":")[0],
-                shelfRec.problem.substring(shelfRec.problem.indexOf(':') + 1));
+    static Component trouble(DispatchData.ShelfRec shelf) {
+        return Component.translatable("kreiat_dispatch.shelf.problem." + shelf.problem.split(":")[0],
+                shelf.problem.substring(shelf.problem.indexOf(':') + 1));
     }
 
     private static int shelves(CommandContext<CommandSourceStack> ctx) {
@@ -921,7 +948,7 @@ final class Commands {
         }
         var heads = l.stream().filter(x -> x.head == null).toList();
         for (int i = 0; i < heads.size(); i++) {
-            if (!sees(ctx, java.util.UUID.fromString(heads.get(i).shelf.owner))) continue;
+            if (!sees(ctx, UUID.fromString(heads.get(i).shelf.owner))) continue;
             var t = Component.literal((i + 1) + ". ").append(line(heads.get(i)));
             for (var y : l) {
                 if (y.head == heads.get(i)) {
@@ -950,7 +977,7 @@ final class Commands {
 
     private static int dock(CommandContext<CommandSourceStack> ctx, boolean set) throws CommandSyntaxException {
         var x = myShelf(ctx);
-        String wrong = Stock.dock(ctx.getSource().getServer(), DispatchData.get(ctx.getSource().getServer()), x,
+        String wrong = Stock.dock(DispatchData.get(ctx.getSource().getServer()), x,
                 ctx.getSource().getLevel(), set ? block(ctx) : null);
         if (wrong != null) throw fail(wrong);
         ctx.getSource().sendSuccess(() -> line(x), false);
@@ -1010,7 +1037,6 @@ final class Commands {
     }
 
     private static int cancel(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        TrainRec train = mine(ctx);
         return with(ctx, Commands::stop);
     }
 

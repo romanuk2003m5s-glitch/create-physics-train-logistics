@@ -104,8 +104,8 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
         }
 
         @Override
-        public int getBlockTint(BlockPos pos, ColorResolver colorResolver) {
-            return world.getBlockTint(pos, colorResolver);
+        public int getBlockTint(BlockPos pos, ColorResolver tint) {
+            return world.getBlockTint(pos, tint);
         }
 
         @Override
@@ -124,7 +124,7 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource randomSource, ModelData modelData) {
+    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
         return ChunkRenderTypeSet.of(RenderType.cutoutMipped());
     }
 
@@ -145,39 +145,36 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
     }
 
     @Override
-    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource randomSource) {
-        return getQuads(state, side, randomSource, ModelData.EMPTY, null);
+    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) {
+        return getQuads(state, side, random, ModelData.EMPTY, null);
     }
 
     @Override
-    public TextureAtlasSprite getParticleIcon(ModelData modelData) {
-        Look look = modelData.get(LOOK);
-        return look == null ? super.getParticleIcon(modelData) : model(look.skin).getParticleIcon(look.skinData);
+    public TextureAtlasSprite getParticleIcon(ModelData data) {
+        Look look = data.get(LOOK);
+        return look == null ? super.getParticleIcon(data) : model(look.skin).getParticleIcon(look.skinData);
     }
 
     @Override
-    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource randomSource, ModelData data,
+    public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data,
             RenderType type) {
         if (side != null) return List.of();
         Look look = data.get(LOOK);
-        if (look != null) return new Build(look, randomSource).all(false);
+        if (look != null) return new Build(look, random).all(false);
         if (state == null) {
-            if (item == null) item = icon(randomSource);
+            if (item == null) item = icon(random);
             return item;
         }
-        {
-            Direction f = state == null ? Direction.NORTH : state.getValue(Plough.HORIZONTAL_FACING);
-            var a = Plough.ALONE;
-            var q =
-                    new Build(new Look(new Form(f, a.arc(), 0, 0, true, true, true, false, false, true, true,
-                        a.jacks()),
-                    Plough.UP, PloughEntity.BARE, PloughEntity.BARE, ModelData.EMPTY, ModelData.EMPTY,
-                    new ModelData[] {ModelData.EMPTY}, ModelData.EMPTY), randomSource).all(true);
-            return q;
-        }
+        Form alone = Plough.ALONE;
+        Form form = new Form(state.getValue(Plough.HORIZONTAL_FACING), alone.arc(), 0, 0, true, true, true, false, false,
+                true, true, alone.jacks());
+        ModelData none = ModelData.EMPTY;
+        Look bare = new Look(form, Plough.UP, PloughEntity.BARE, PloughEntity.BARE, none, none, new ModelData[] {none},
+                none);
+        return new Build(bare, random).all(true);
     }
 
-    private static List<BakedQuad> icon(RandomSource randomSource) {
+    private static List<BakedQuad> icon(RandomSource random) {
         BlockState bare = PloughEntity.BARE;
         List<BakedQuad> out = new ArrayList<>();
         for (int x = 0; x < 2; x++) {
@@ -188,7 +185,7 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
                 ModelData[] front = new ModelData[stripes(form)];
                 Arrays.fill(front, ModelData.EMPTY);
                 Build build = new Build(new Look(form, Plough.UP, bare, bare, ModelData.EMPTY, ModelData.EMPTY, front,
-                        ModelData.EMPTY), randomSource);
+                        ModelData.EMPTY), random);
                 build.size = .5;
                 build.move = new double[] {x, high, deep};
                 out.addAll(build.all(false));
@@ -218,11 +215,11 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
         private double size = 1;
         private double[] move = new double[3];
 
-        Build(Look k, RandomSource randomSource) {
+        Build(Look k, RandomSource rng) {
             look = k;
             form = k.form;
             arc = form.arc();
-            random = randomSource;
+            random = rng;
             turns = Math.floorMod(form.facing().get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
             maps = new Map[FRONT + k.front.length][6];
         }
@@ -560,22 +557,22 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
                 BlockState state = slot == TRIM ? look.trim : look.skin;
                 ModelData data = slot == SKIN ? look.skinData : slot == TRIM ? look.trimData : slot == ALONE
                         ? look.alone : look.front[slot - FRONT];
-                BakedModel bakedModel = model(state);
+                BakedModel skin = model(state);
                 BakedQuad best = null;
                 double size = 0;
-                List<BakedQuad> l = new ArrayList<>(bakedModel.getQuads(state, side, random, data, null));
-                for (BakedQuad bakedQuad : bakedModel.getQuads(state, null, random, data, null)) {
-                    if (bakedQuad.getDirection() == side) l.add(bakedQuad);
+                List<BakedQuad> l = new ArrayList<>(skin.getQuads(state, side, random, data, null));
+                for (BakedQuad quad : skin.getQuads(state, null, random, data, null)) {
+                    if (quad.getDirection() == side) l.add(quad);
                 }
-                for (BakedQuad bakedQuad : l) {
-                    double a = area(bakedQuad.getVertices(), side);
+                for (BakedQuad quad : l) {
+                    double a = area(quad.getVertices(), side);
                     if (a > size + 1e-4) {
                         size = a;
-                        best = bakedQuad;
+                        best = quad;
                     }
                 }
                 Map r = best == null ? null : read(best, side);
-                return r != null ? r : plain(bakedModel.getParticleIcon(data));
+                return r != null ? r : plain(skin.getParticleIcon(data));
             }
             return plain(Minecraft.getInstance()
                     .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
@@ -591,18 +588,12 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
             double x = Float.intBitsToFloat(v[k]) * 16, y = Float.intBitsToFloat(v[k + 1]) * 16,
                     z = Float.intBitsToFloat(v[k + 2]) * 16;
             double[] r = switch(side) {
-                case NORTH ->
-                    new double[] {16 - x, 16 - y};
-                case SOUTH ->
-                    new double[] {x, 16 - y};
-                case WEST ->
-                    new double[] {z, 16 - y};
-                case EAST ->
-                    new double[] {16 - z, 16 - y};
-                case UP ->
-                    new double[] {x, z};
-                default ->
-                    new double[] {x, 16 - z};
+                case NORTH -> new double[] {16 - x, 16 - y};
+                case SOUTH -> new double[] {x, 16 - y};
+                case WEST -> new double[] {z, 16 - y};
+                case EAST -> new double[] {16 - z, 16 - y};
+                case UP -> new double[] {x, z};
+                default -> new double[] {x, 16 - z};
             };
             return new double[] {r[0], r[1], Float.intBitsToFloat(v[k + 4]), Float.intBitsToFloat(v[k + 5])};
         }
@@ -612,9 +603,9 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
             return Math.abs((c[0] - a[0]) * (e[1] - b[1]) - (c[1] - a[1]) * (e[0] - b[0])) / 2;
         }
 
-        private static Map read(BakedQuad bakedQuad, Direction side) {
-            double[] a = place(bakedQuad.getVertices(), 0, side), b = place(bakedQuad.getVertices(), 1, side),
-                    c = place(bakedQuad.getVertices(), 3, side);
+        private static Map read(BakedQuad quad, Direction side) {
+            double[] a = place(quad.getVertices(), 0, side), b = place(quad.getVertices(), 1, side),
+                    c = place(quad.getVertices(), 3, side);
 
             double p = b[0] - a[0], r = b[1] - a[1], s = c[0] - a[0], t = c[1] - a[1], det = p * t - r * s;
             if (Math.abs(det) < 1e-6) return null;
@@ -622,7 +613,7 @@ final class PloughModel extends BakedModelWrapper<BakedModel> {
                     ut = ((c[2] - a[2]) * p - (b[2] - a[2]) * s) / det;
             double vs = ((b[3] - a[3]) * t - (c[3] - a[3]) * r) / det,
                     vt = ((c[3] - a[3]) * p - (b[3] - a[3]) * s) / det;
-            return new Map(bakedQuad.getSprite(), a[2] - a[0] * us - a[1] * ut, a[3] - a[0] * vs - a[1] * vt, us, vs,
+            return new Map(quad.getSprite(), a[2] - a[0] * us - a[1] * ut, a[3] - a[0] * vs - a[1] * vt, us, vs,
                     ut, vt);
         }
     }

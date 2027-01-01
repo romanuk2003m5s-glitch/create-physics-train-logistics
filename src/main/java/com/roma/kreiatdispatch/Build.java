@@ -49,22 +49,20 @@ public final class Build {
         if (n < 0 || cars.isEmpty()) return;
         String ids = String.join(",", cars.stream().map(UUID::toString).toList()), good = good(a);
         switch(a.substring(0, k)) {
-            case "in", "out" ->
-                {
-                    while (run.acts.size() <= n) run.acts.add("");
-                    run.acts.set(n, a.substring(0, k + 1) + ids + (good.isEmpty() ? "" : "@" + good));
-                }
-            case "leave" ->
-                {
-                    String name = null;
-                    for (WagonRec wagons : taken) {
-                        if (name == null && wagons.cars.stream().anyMatch(cars::contains)) {
-                            name = wagons.name;
-                        }
+            case "in", "out" -> {
+                while (run.acts.size() <= n) run.acts.add("");
+                run.acts.set(n, a.substring(0, k + 1) + ids + (good.isEmpty() ? "" : "@" + good));
+            }
+            case "leave" -> {
+                String name = null;
+                for (WagonRec wagons : taken) {
+                    if (name == null && wagons.cars.stream().anyMatch(cars::contains)) {
+                        name = wagons.name;
                     }
-                    run.ops.set(n, "-@" + ids + " "
-                            + (name == null ? Rescue.called(cars, "kreiat_dispatch.build.wagons") : name));
                 }
+                run.ops.set(n, "-@" + ids + " "
+                        + (name == null ? Rescue.called(cars, "kreiat_dispatch.build.wagons") : name));
+            }
             default ->
                 {}
         }
@@ -191,7 +189,7 @@ public final class Build {
         throw Commands.fail("no_wagons", "?");
     }
 
-    static void fits(TrainRec train, double all, List<String> stops) throws CommandSyntaxException {
+    static void fits(double all, List<String> stops) throws CommandSyntaxException {
         TrackMap m = Control.map();
         if (m == null) return;
         for (String s : stops) {
@@ -206,11 +204,11 @@ public final class Build {
 
     private static final double GAP = 14;
 
-    static void stow(DispatchData data, TrainRec train, String name) {
-        stow(data, train, name, false);
+    static void stow(DispatchData data, TrainRec train) {
+        stow(data, train, false);
     }
 
-    static void stow(DispatchData data, TrainRec t, String name, boolean quiet) {
+    static void stow(DispatchData data, TrainRec t, boolean quiet) {
         TrackMap m = Control.map();
         SableTrain x = Loco.train(t.train);
         Flip.Head a = x == null ? null : Flip.head(x);

@@ -615,10 +615,9 @@ final class Sort {
             var why = Control.reason(train);
             if (why != null) {
                 switch(why.why()) {
-                    case TRACK_BUSY, ONCOMING, WOULD_JAM, OTHERS_TURN, EMERGENCY, NO_WAY, NO_TRACK ->
-                        {
-                            return null;
-                        }
+                    case TRACK_BUSY, ONCOMING, WOULD_JAM, OTHERS_TURN, EMERGENCY, NO_WAY, NO_TRACK -> {
+                        return null;
+                    }
                     default ->
                         {}
                 }

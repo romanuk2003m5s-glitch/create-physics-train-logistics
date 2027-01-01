@@ -458,13 +458,16 @@ public final class Fleet {
                 where = at == null ? Component.translatable("kreiat_dispatch.fleet.alone")
                         : Component.translatable("kreiat_dispatch.fleet.at", Service.place(at.place));
             }
-            boolean can = seen.role == LOCO ? in == null || t != null
-                    : in == null || in != null && (seen.role == TANK || seen.role == BOX), use = seen.role == LOCO
-                    ? t != null : use(x.id());
-            if (seen.role == TRACTOR || seen.role == OTHER) can = false;
+            boolean can = switch (seen.role) {
+                case LOCO -> in == null || t != null;
+                case TANK, BOX -> true;
+                case TRACTOR, OTHER -> false;
+                default -> in == null;
+            };
+            boolean use = seen.role == LOCO ? t != null : use(x.id());
             r.add(new Car(x.id(), role, seen.look, t != null ? t.name : c.name, Optional.ofNullable(o),
                     o == null ? "" : people.getOrDefault(o, "?"), o == null || desk.equals(o), t != null, can, use,
-                    shift(data, x.id()), where, t != null ? t.kind : c == null ? "" : Purpose.fit(role, c.load),
+                    shift(data, x.id()), where, t != null ? t.kind : Purpose.fit(role, c.load),
                     use(x.id()) ? seen.mouth : 0, t != null ? busy(data, t) : in != null || Math.abs(x.speed()) > 0.001,
                     c.no, c.common, t == null ? "" : t.base));
         }
@@ -554,120 +557,113 @@ public final class Fleet {
             c.ownerName = player.getScoreboardName();
         }
         switch(edit.what) {
-            case "name" ->
-                {
-                    String s = edit.value.replace("\"", "").replace("|", " ").trim();
+            case "name" -> {
+                String s = edit.value.replace("\"", "").replace("|", " ").trim();
 
-                    if (train == null) {
-                        c.name = n > 0 && !s.isEmpty() ? s + " " + (n + 1) : s;
-                        return;
-                    }
-                    if (s.isEmpty()) return;
-                    if (n > 0) s += " " + (n + 1);
-                    TrainRec o = data.byName(s);
-                    if (o != null && o != train || data.helps.values()
-                            .stream()
-                            .anyMatch(h -> h.tractor != train
-                                && h.tractor.name.equalsIgnoreCase(o == null ? edit.value : o.name))) {
-                        throw Commands.fail("name_taken", s);
-                    }
-                    train.name = s;
-                    c.name = s;
+                if (train == null) {
+                    c.name = n > 0 && !s.isEmpty() ? s + " " + (n + 1) : s;
+                    return;
                 }
-            case "owner" ->
-                {
-                    if (edit.value.equals("common")) {
-                        if (!loco(car)) c.common = true;
-                        return;
-                    }
-                    UUID to;
-                    try {
-                        to = UUID.fromString(edit.value);
-                    } catch (IllegalArgumentException q) {
-                        return;
-                    }
-                    String who = all(player, data).people.get(to);
-                    if (who == null) return;
+                if (s.isEmpty()) return;
+                if (n > 0) s += " " + (n + 1);
+                TrainRec o = data.byName(s);
+                if (o != null && o != train || data.helps.values()
+                        .stream()
+                        .anyMatch(h -> h.tractor != train
+                            && h.tractor.name.equalsIgnoreCase(o == null ? edit.value : o.name))) {
+                    throw Commands.fail("name_taken", s);
+                }
+                train.name = s;
+                c.name = s;
+            }
+            case "owner" -> {
+                if (edit.value.equals("common")) {
+                    if (!loco(car)) c.common = true;
+                    return;
+                }
+                UUID to;
+                try {
+                    to = UUID.fromString(edit.value);
+                } catch (IllegalArgumentException q) {
+                    return;
+                }
+                String who = all(player, data).people.get(to);
+                if (who == null) return;
 
-                    WagonRec wagons = left(data, id);
-                    if (wagons != null && !wagons.owner.equals(to)
-                            && (wagons.around != null || Rescue.wanted(data, wagons))) {
-                        throw Commands.fail("taken", wagons.name);
+                WagonRec wagons = left(data, id);
+                if (wagons != null && !wagons.owner.equals(to)
+                        && (wagons.around != null || Rescue.wanted(data, wagons))) {
+                    throw Commands.fail("taken", wagons.name);
+                }
+                if (train != null && !to.equals(train.owner)) {
+                    if (train.run != null && (!train.run.ops.isEmpty() || !train.run.flip.isEmpty())
+                            || Rescue.helped(train) || Flip.active(train)) {
+                        throw Commands.fail("busy", train.name);
                     }
-                    if (train != null && !to.equals(train.owner)) {
-                        if (train.run != null && (!train.run.ops.isEmpty() || !train.run.flip.isEmpty())
-                                || Rescue.helped(train) || Flip.active(train)) {
-                            throw Commands.fail("busy", train.name);
+                    train.owner = to;
+                    train.ownerName = who;
+                    for (Run r = train.run; r != null; r = r.back) r.owner = to;
+                    Control.rebuild();
+                }
+                c.owner = to;
+                c.ownerName = who;
+                c.common = false;
+            }
+            case "role" -> {
+                try {
+                    c.role = Math.clamp(Integer.parseInt(edit.value), -1, ROLES - 1);
+                    if (train == null) c.load = "";
+                } catch (NumberFormatException q) {
+                    return;
+                }
+                if (train == null) {
+                    learn(data, car, c);
+                    look(car, Service.time());
+                }
+            }
+            case "load" -> {
+                Seen seen = SEEN.get(id);
+                int role = c.role >= 0 ? c.role : seen == null ? OTHER : seen.role;
+                if (!List.of(Purpose.of(role)).contains(edit.value)) return;
+                c.load = Purpose.plain(edit.value) ? "" : edit.value;
+                if (train != null && role == LOCO) {
+                    train.kind = edit.value;
+                    Control.rebuild();
+                } else {
+                    learn(data, car, c);
+                }
+            }
+            case "base" -> {
+                if (train == null || !edit.value.isEmpty() && !Service.stationExists(edit.value)) {
+                    return;
+                }
+                train.base = edit.value;
+            }
+            case "shift" -> c.shift = edit.value.equals("1") ? 1 : -1;
+            case "use" -> {
+                boolean on = edit.value.equals("1");
+                Seen seen = SEEN.get(id);
+                if (seen == null || seen.role != LOCO) {
+                    c.use = on;
+                    return;
+                }
+                if (on == (train != null)) return;
+                if (!on) {
+                    Guest.fire(player, train);
+
+                    for (UUID u : train.cars) {
+                        CarRec o = rec(data, u);
+                        if (o.owner == null) {
+                            o.owner = train.owner;
+                            o.ownerName = train.ownerName;
                         }
-                        train.owner = to;
-                        train.ownerName = who;
-                        for (Run r = train.run; r != null; r = r.back) r.owner = to;
-                        Control.rebuild();
                     }
-                    c.owner = to;
-                    c.ownerName = who;
-                    c.common = false;
+                    c.name = train.name;
+                    c.load = train.kind.equals("auto") ? "" : train.kind;
+                    return;
                 }
-            case "role" ->
-                {
-                    try {
-                        c.role = Math.clamp(Integer.parseInt(edit.value), -1, ROLES - 1);
-                        if (train == null) c.load = "";
-                    } catch (NumberFormatException q) {
-                        return;
-                    }
-                    if (train == null) {
-                        learn(data, car, c);
-                        look(car, Service.time());
-                    }
-                }
-            case "load" ->
-                {
-                    Seen seen = SEEN.get(id);
-                    int role = c.role >= 0 ? c.role : seen == null ? OTHER : seen.role;
-                    if (!List.of(Purpose.of(role)).contains(edit.value)) return;
-                    c.load = Purpose.plain(edit.value) ? "" : edit.value;
-                    if (train != null && role == LOCO) {
-                        train.kind = edit.value;
-                        Control.rebuild();
-                    } else {
-                        learn(data, car, c);
-                    }
-                }
-            case "base" ->
-                {
-                    if (train == null || !edit.value.isEmpty() && !Service.stationExists(edit.value)) {
-                        return;
-                    }
-                    train.base = edit.value;
-                }
-            case "shift" ->
-                c.shift = edit.value.equals("1") ? 1 : -1;
-            case "use" ->
-                {
-                    boolean on = edit.value.equals("1");
-                    Seen seen = SEEN.get(id);
-                    if (seen == null || seen.role != LOCO) {
-                        c.use = on;
-                        return;
-                    }
-                    if (on == (train != null)) return;
-                    if (!on) {
-                        Guest.fire(player, train);
-
-                        for (UUID u : train.cars) {
-                            CarRec o = rec(data, u);
-                            if (o.owner == null) {
-                                o.owner = train.owner;
-                                o.ownerName = train.ownerName;
-                            }
-                        }
-                        c.name = train.name;
-                        c.load = train.kind.equals("auto") ? "" : train.kind;
-                        return;
-                    }
-                    hire(player, data, car, c, null);
-                }
+                hire(player, data, car, c, null);
+            }
             default ->
                 {}
         }

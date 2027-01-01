@@ -104,7 +104,7 @@ final class Yard {
             }
             Service.LOG.info("Train {}: '{}' is short of {}, but these wagons do not suit, leaving them in the depot first",
                     who.name, s.place, s.good);
-            Build.stow(data, who, "", true);
+            Build.stow(data, who, true);
 
             if (who.run == null) {
                 WAIT.put(who.train, now + 5 * AGAIN);
@@ -322,7 +322,7 @@ final class Yard {
     private static boolean stands(DispatchData data, TrainRec train, double length, String good, ShelfRec from,
             ShelfRec to, boolean far) {
         try {
-            Build.fits(train, length, List.of(from.shelf.place, to.shelf.place));
+            Build.fits(length, List.of(from.shelf.place, to.shelf.place));
         } catch (CommandSyntaxException error) {
             return false;
         }

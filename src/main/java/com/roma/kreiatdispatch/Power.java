@@ -108,7 +108,9 @@ final class Power {
                     try {
                         q = !(Boolean) field(be, "extended").get(be) ? State.DOWN
                                 : field(be, "lastConnection").get(be) == null ? State.APART : State.DEAD;
-                    } catch (ReflectiveOperationException x) {}
+                    } catch (ReflectiveOperationException x) {
+                        // another version of Electro Energetics: the contact is unknown, count it as no power
+                    }
                     if (state == State.NONE || q.ordinal() < state.ordinal()) state = q;
                 }
             }

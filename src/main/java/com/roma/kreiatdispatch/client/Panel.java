@@ -92,9 +92,9 @@ abstract class Panel extends Screen {
     final int[] spot(String id) {
         if (row(id) >= 0) return open == null ? null : open.spot(row(id));
         Object o = marks.get(id);
-        return o instanceof AbstractWidget abstractWidget ? new int[] {abstractWidget.getX(), abstractWidget.getY(),
-                abstractWidget.getX() + abstractWidget.getWidth(),
-                abstractWidget.getY() + abstractWidget.getHeight()} : (int[]) o;
+        return o instanceof AbstractWidget widget ? new int[] {widget.getX(), widget.getY(),
+                widget.getX() + widget.getWidth(),
+                widget.getY() + widget.getHeight()} : (int[]) o;
     }
 
     private int row(String id) {
@@ -138,13 +138,13 @@ abstract class Panel extends Screen {
         AbstractWidget over = null;
         List<Component> l = new ArrayList<>();
         for (var c : children()) {
-            if (c instanceof AbstractWidget abstractWidget && abstractWidget.visible && mx >= abstractWidget.getX()
-                    && my >= abstractWidget.getY() && mx < abstractWidget.getX() + abstractWidget.getWidth()
-                    && my < abstractWidget.getY() + abstractWidget.getHeight()) {
-                now = abstractWidget;
-                over = abstractWidget;
-                if (abstractWidget instanceof Skin.Key key && key.shorter()) l.add(key.getMessage());
-                if (hints.containsKey(abstractWidget)) l.add(hints.get(abstractWidget).get());
+            if (c instanceof AbstractWidget widget && widget.visible && mx >= widget.getX()
+                    && my >= widget.getY() && mx < widget.getX() + widget.getWidth()
+                    && my < widget.getY() + widget.getHeight()) {
+                now = widget;
+                over = widget;
+                if (widget instanceof Skin.Key key && key.shorter()) l.add(key.getMessage());
+                if (hints.containsKey(widget)) l.add(hints.get(widget).get());
             }
         }
         if (now == null) {
@@ -213,11 +213,7 @@ abstract class Panel extends Screen {
             setFocused(null);
             return true;
         }
-        return keyPressed(key, scan, mods, true) || key != GLFW.GLFW_KEY_ESCAPE;
-    }
-
-    private boolean keyPressed(int key, int scan, int mods, boolean plain) {
-        return super.keyPressed(key, scan, mods);
+        return super.keyPressed(key, scan, mods) || key != GLFW.GLFW_KEY_ESCAPE;
     }
 
     static boolean found(String what, Object... in) {
@@ -419,11 +415,11 @@ abstract class Panel extends Screen {
         private int from;
 
         Pick(int x, int y, int w, int h, Supplier<Component> label, Supplier<List<Component>> items,
-                IntSupplier intSupplier, IntConsumer choose) {
+                IntSupplier count, IntConsumer choose) {
             super(Panel.this.font, x, y, w, h, label.get(), b -> {});
             this.label = label;
             this.items = items;
-            this.at = intSupplier;
+            this.at = count;
             this.choose = choose;
         }
 
