@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "key": {
+  "C": {
+   "item": "create:copycat_step"
+  },
+  "D": {
+   "item": "create:mechanical_drill"
+  },
+  "I": {
+   "tag": "c:plates/iron"
+  }
+ },
+ "pattern": [
+  "CDC",
+  "III"
+ ],
+ "result": {
+  "count": 1,
+  "id": "kreiat_dispatch:track_cleaner"
+ }
+}

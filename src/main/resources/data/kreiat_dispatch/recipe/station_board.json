@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"B":{"tag":"c:ingots/brass"},"G":{"item":"create:cogwheel"},"D":{"item":"create:electron_tube"},"R":{"tag":"c:dyes/black"}},"pattern":["BGB","BDB","BRB"],"result":{"count":4,"id":"kreiat_dispatch:station_board"}}

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "key": {
+  "A": {
+   "tag": "c:ingots/gold"
+  },
+  "B": {
+   "item": "create:cogwheel"
+  },
+  "C": {
+   "item": "minecraft:redstone_torch"
+  },
+  "D": {
+   "item": "minecraft:stick"
+  }
+ },
+ "pattern": [
+  "AC",
+  "AB",
+  " D"
+ ],
+ "result": {
+  "count": 1,
+  "id": "kreiat_dispatch:railway_pointer"
+ }
+}

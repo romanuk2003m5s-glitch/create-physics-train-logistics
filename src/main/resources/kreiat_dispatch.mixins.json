@@ -1,0 +1,4 @@
+{
+  "required": true, "minVersion": "0.8", "package": "com.roma.kreiatdispatch.mixin", "compatibilityLevel": "JAVA_21",
+  "mixins": ["RuntimeAccessor", "RuntimeMixin", "DestinationMixin", "CurveSpeedMixin", "GearMixin", "ExitHangMixin", "KnuckleMixin", "KnuckleAccessor", "TurnMixin", "ReadinessMixin"], "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:separate_transforms","base":{"parent":"kreiat_dispatch:item/obstacle_signal_full"},"perspectives":{"gui":{"parent":"kreiat_dispatch:item/obstacle_signal_icon"}}}

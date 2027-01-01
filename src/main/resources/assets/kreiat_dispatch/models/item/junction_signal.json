@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:separate_transforms","base":{"parent":"kreiat_dispatch:item/junction_signal_full"},"perspectives":{"gui":{"parent":"kreiat_dispatch:item/junction_signal_icon"}}}

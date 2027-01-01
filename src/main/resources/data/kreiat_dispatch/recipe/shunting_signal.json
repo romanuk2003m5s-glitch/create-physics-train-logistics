@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","key":{"E":{"item":"create:electron_tube"},"C":{"item":"create:railway_casing"},"N":{"tag":"c:nuggets/brass"}},"pattern":[" E ","NCN"],"result":{"count":2,"id":"kreiat_dispatch:shunting_signal"}}

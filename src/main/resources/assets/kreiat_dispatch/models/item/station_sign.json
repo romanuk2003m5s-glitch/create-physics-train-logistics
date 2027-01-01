@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:separate_transforms","base":{"parent":"kreiat_dispatch:item/station_sign_full"},"perspectives":{"gui":{"parent":"kreiat_dispatch:item/station_sign_icon"}}}

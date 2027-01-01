@@ -1,0 +1,54 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT (code), All Rights Reserved (art)"
+issueTrackerURL = "https://github.com/romanuk2003m5s-glitch/create-physics-train-logistics/issues"
+
+[[mods]]
+modId = "kreiat_dispatch"
+version = "${mod_version}"
+displayName = "Create: Physics Train Logistics"
+logoFile = "kreiat_dispatch_logo.png"
+logoBlur = false
+displayURL = "https://github.com/romanuk2003m5s-glitch/create-physics-train-logistics"
+authors = "roma"
+description = '''Automatic logistics for Create: Loconautics trains. A dispatcher sends trains where cargo is needed, drivers take the controls themselves, trains pass each other without signals, pick up and leave wagons, refuel and return to the depot.'''
+
+[[mixins]]
+config = "kreiat_dispatch.mixins.json"
+[[mixins]]
+config = "kreiat_dispatch.optional.mixins.json"
+
+[[dependencies.kreiat_dispatch]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.228,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.kreiat_dispatch]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.kreiat_dispatch]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.10,6.1)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.kreiat_dispatch]]
+modId = "sable"
+type = "required"
+versionRange = "[2.0.5,3)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.kreiat_dispatch]]
+modId = "loconautics"
+type = "required"
+versionRange = "[0.1.6,0.2)"
+ordering = "AFTER"
+side = "BOTH"

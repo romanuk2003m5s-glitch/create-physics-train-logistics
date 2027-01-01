@@ -1,0 +1,93 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.140'
+}
+
+version = mod_version
+group = 'com.roma.kreiatdispatch'
+
+base {
+    archivesName = 'kreiat-dispatch'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://maven.blamejared.com' }
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://maven.ryanhcode.dev/releases' }
+        }
+        filter {
+            includeGroup 'dev.ryanhcode.sable'
+            includeGroup 'dev.ryanhcode.sable-companion'
+        }
+    }
+    // Create: Loconautics has no maven, its builds are taken from the GitHub releases
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://github.com/Creators-of-Locomotion/Create-Loconautics/releases/download'
+                patternLayout { artifact '[revision]/[module]-[revision].[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'com.lycoris' }
+    }
+}
+
+neoForge {
+    version = neo_version
+    mods {
+        kreiat_dispatch {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}") { transitive = false }
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}") { transitive = false }
+    compileOnly("com.tterrag.registrate:Registrate:${registrate_version}") { transitive = false }
+    compileOnly("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}") { transitive = false }
+    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}") { transitive = false }
+    compileOnly("com.lycoris:loconautics:${loconautics_version}") { transitive = false }
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
+    compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}") { transitive = false }
+}
+
+processResources {
+    inputs.property 'mod_version', mod_version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand mod_version: mod_version
+    }
+}
+
+jar {
+    from 'LICENSE'
+}
+
+// The dispatcher core does not need the game, so its tests are a plain program.
+tasks.named('test') {
+    enabled = false
+}
+
+tasks.register('coreTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dispatcher core on simulated railways.'
+    classpath = files(sourceSets.main.output.classesDirs, sourceSets.test.output.classesDirs)
+    mainClass = 'kreiat.dispatch.core.Tests'
+    jvmArgs '-Xmx1G', '-Dstdout.encoding=UTF-8'
+    args providers.gradleProperty('tests').getOrElse('base').split(' ')
+}
+
+tasks.named('check') {
+    dependsOn 'coreTest'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@11d4d83c63a6ce61b32d8a9c4faddbdb04fe9917 # v6
+
+      - name: Check that the tag matches the version
+        run: grep -qx "mod_version=${GITHUB_REF_NAME#v}" gradle.properties
+
+      - name: Build and test
+        run: ./gradlew build --stacktrace
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## /{on=index($0, "## " v " ")==1; next} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" "build/libs/kreiat-dispatch-$version.jar" \
+            --title "Create: Physics Train Logistics $version" \
+            --notes-file notes.md

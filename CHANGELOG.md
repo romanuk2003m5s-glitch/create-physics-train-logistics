@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.0 (2027-01-01)
+
+First public release.
+
+- Dispatcher that carries cargo on demand and takes orders: one-time and repeating trips, queues, own routes.
+- Traffic without signals: trains wait for each other at passing loops and do not lock the line.
+- Drivers: villagers and animals with a Driver's Hat run the locomotive and its buttons.
+- Shunting: leaving, picking up and sorting wagons, a shunter assigned to a station, running around the train.
+- Helper engines for heavy trains.
+- Automatic refuelling.
+- Railway Pointer, Track Cleaner, Mechanical Board, signals, station signs and clocks.
+- Menus with a map, a timetable, stocks, problems and suggestions.
+- 20 Ponder scenes.
+- English and Russian translations.

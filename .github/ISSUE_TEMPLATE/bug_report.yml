@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it
+      placeholder: |
+        1. ...
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version of this mod
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Versions of Create, Sable and Create Loconautics
+      placeholder: Create 6.0.10, Sable 2.0.6, Loconautics 0.1.6-indev.561
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Where
+      options:
+        - Single player
+        - Server
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log and screenshots
+      description: Attach latest.log or the crash report. If trains are stuck, add a screenshot of the Problems tab and of the map.

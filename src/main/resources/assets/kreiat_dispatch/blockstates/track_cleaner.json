@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "kreiat_dispatch:block/track_cleaner"
+  }
+ }
+}
