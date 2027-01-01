@@ -12,30 +12,35 @@ public final class Words {
 
     private static final List<String> ENGINE = List.of("двигатель", "двигателя", "двигатели", "двигун", "двигуна",
             "двигуни", "мотор", "мотора", "дизель", "дизеля", "дизелі", "стартер", "зажигание", "зажигания",
-            "запалювання", "запалення", "запуск", "завести", "engine", "motor", "diesel", "starter", "ignition");
+            "запалювання", "запалення", "запуск", "завести", "engine", "motor", "diesel", "starter", "ignition",
+            "ignite");
     private static final List<String> LIGHT = List.of("свет", "света", "світло", "світла", "фара", "фары", "фари",
             "фонарь", "фонари", "прожектор", "прожектора", "прожекторы", "освещение", "освітлення", "подсветка",
-            "лампа", "лампы", "лампи", "light", "lights", "headlight", "headlights", "lamp");
+            "лампа", "лампы", "лампи", "light", "lights", "lighting", "headlight", "headlights", "headlamp", "lamp",
+            "beam", "spotlight", "floodlight", "floodlights", "taillight", "taillights", "taillamp", "backlight");
     private static final List<String> HORN = List.of("гудок", "гудка", "свисток", "тифон", "клаксон", "сирена", "horn",
-            "whistle");
-    private static final List<String> ENGINE_EXACT = List.of("старт", "пуск", "start");
+            "airhorn", "whistle", "siren", "hooter", "klaxon");
+    private static final List<String> ENGINE_EXACT = List.of("старт", "пуск", "start", "startup", "crank");
+    private static final List<String> HORN_EXACT = List.of("honk", "toot");
     private static final List<String> CLUTCH = List.of("сцеплен", "счеплен", "зчеплен", "clutch");
     private static final List<String> COUPLER = List.of("сцепк", "счепк", "сцепщ", "зчепк", "зчіпк", "зцепк", "зціпк",
             "расцеп", "розцеп", "росцеп", "рассцеп", "розчеп", "розчіп", "расчеп", "отцеп", "отчеп", "відчеп", "відцеп",
             "прицеп", "причеп", "автосцеп", "автозчеп", "вагон", "кулак", "coupl", "uncoupl", "decoupl", "knuckle",
-            "wagon");
+            "wagon", "hook", "unhook", "hitch", "unhitch", "attach", "detach");
     private static final List<String> CLEANER = List.of("очист", "снегоочист", "снігоочис", "очис", "отвал", "відвал",
-            "ковш", "ківш", "плуг", "бур", "clean", "plow", "plough", "blade", "drill");
+            "ковш", "ківш", "плуг", "бур", "clean", "plow", "plough", "snowpl", "blade", "drill", "sweep", "scraper");
     private static final List<String> FRONT = List.of("перед", "перід", "пепред", "вперед", "впереди", "спереди",
-            "спереду", "попереду", "front", "forward");
+            "спереду", "попереду", "front", "forward", "ahead");
     private static final List<String> REAR = List.of("зад", "назад", "взад", "сзади", "ззаду", "позад", "хвост",
-            "хвіст", "rear", "back", "tail");
+            "хвіст", "rear", "back", "tail", "revers", "behind");
     private static final List<String> OFF = List.of("стоп", "выкл", "викл", "вимк", "вымк", "заглуш", "глуш", "stop",
-            "off");
-    private static final List<String> CAR = List.of("тягач", "вагон", "бустер", "booster", "wagon", "car");
-    private static final List<String> ON = List.of("вкл", "увімк", "ввімк", "включ");
+            "off", "kill", "shut", "halt", "disable");
+    private static final List<String> CAR = List.of("тягач", "вагон", "бустер", "booster", "wagon", "car", "tender",
+            "slug");
+    private static final List<String> ON = List.of("вкл", "увімк", "ввімк", "включ", "toggle", "enable");
+    private static final List<String> ON_EXACT = List.of("on", "start");
     private static final List<String> NEVER = List.of("кран", "тормоз", "гальм", "аварий", "аварій", "brake",
-            "emergency");
+            "emergency", "throttle", "reverser");
 
     public static Role role(String label) {
         List<String> w = new ArrayList<>();
@@ -43,23 +48,28 @@ public final class Words {
             if (!x.isEmpty()) w.add(x);
         }
         if (starts(w, NEVER)) return null;
+        boolean off = starts(w, OFF) && !starts(w, ON) && Collections.disjoint(w, ON_EXACT);
 
         for (String x : w) {
-            if (engine(x) && starts(w, CAR)) {
-                return starts(w, OFF) && !starts(w, ON) ? null : Role.ENGINE_CAR;
-            }
+            if (engine(x) && starts(w, CAR)) return off ? null : Role.ENGINE_CAR;
         }
         boolean rear = starts(w, REAR), side = rear || starts(w, FRONT);
         if (starts(w, COUPLER) || side && starts(w, CLUTCH)) return rear ? Role.COUPLER_REAR : Role.COUPLER;
-        if (starts(w, CLEANER)) return starts(w, OFF) && !starts(w, ON) ? null : Role.CLEANER;
+        if (starts(w, CLEANER)) return off ? null : Role.CLEANER;
         for (String x : w) {
-            if (near(x, LIGHT)) {
-                return starts(w, OFF) && !starts(w, ON) ? null : rear ? Role.LIGHT_REAR : Role.LIGHT;
-            }
-            if (near(x, HORN)) return Role.HORN;
-            if (engine(x)) return starts(w, OFF) && !starts(w, ON) ? Role.ENGINE_STOP : Role.ENGINE;
+            if (near(x, LIGHT)) return off ? null : rear ? Role.LIGHT_REAR : Role.LIGHT;
+            if (near(x, HORN) || HORN_EXACT.contains(x)) return Role.HORN;
+            if (engine(x)) return off ? Role.ENGINE_STOP : Role.ENGINE;
         }
         return null;
+    }
+
+    public static String plain(String label) {
+        return label.toLowerCase(Locale.ROOT).replace('ё', 'е').strip().replaceAll("\\s+", " ");
+    }
+
+    public static List<String> split(String names) {
+        return Arrays.stream(names.split("[,;]")).map(String::strip).filter(s -> !s.isEmpty()).distinct().toList();
     }
 
     private static boolean engine(String x) {

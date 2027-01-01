@@ -1,10 +1,12 @@
 package com.roma.kreiatdispatch;
 
+import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.content.schedule.SchedulePath;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.state.SableTrainRegistry;
 import com.roma.kreiatdispatch.DispatchData.*;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.trains.graph.EdgePointType;
 import dev.ryanhcode.sable.Sable;
@@ -398,6 +400,14 @@ public final class Service {
         }
         Gauge.watch(t, train, cars, !t.legs.isEmpty() && t.trouble.isEmpty() && !FROZEN.contains(t.train)
                 && (runtime == null || !runtime.heldAtSignal()), now);
+    }
+
+    static void tell(SableTrain train, Component text) {
+        if (Settings.on(Key.CHAT)) TrainStatusChat.cannotContinue(train, text);
+    }
+
+    public static boolean silent(SableTrain train) {
+        return !Settings.on(Key.CHAT) && serves(train.id());
     }
 
     public static boolean quiet(SableTrain train) {

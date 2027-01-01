@@ -1,6 +1,5 @@
 package com.roma.kreiatdispatch;
 
-import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.roma.kreiatdispatch.DispatchData.*;
@@ -660,7 +659,7 @@ final class Stock {
             if (r.acted.isEmpty()) {
                 Service.LOG.info("Train {}: at '{}' the chosen wagons {} {}", t.name, place, far
                         ? "do not reach the point to" : "have nothing to", load ? "load" : "unload");
-                TrainStatusChat.cannotContinue(Loco.train(t.train),
+                Service.tell(Loco.train(t.train),
                         Component.translatable("kreiat_dispatch.build.nothing." + (far ? "far" : load ? "in" : "out"),
                             t.name, place));
             }

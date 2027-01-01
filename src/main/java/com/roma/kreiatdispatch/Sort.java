@@ -1,6 +1,5 @@
 package com.roma.kreiatdispatch;
 
-import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.roma.kreiatdispatch.DispatchData.*;
@@ -323,7 +322,7 @@ final class Sort {
         Service.LOG.info("Train {}: cannot pick the wagons: {}", t.name, why);
         SableTrain car = Loco.train(t.train);
         if (car != null) {
-            TrainStatusChat.cannotContinue(car, Component.translatable("kreiat_dispatch.build.no_sort", t.name));
+            Service.tell(car, Component.translatable("kreiat_dispatch.build.no_sort", t.name));
         }
         t.run = r.skip ? r.back : null;
 

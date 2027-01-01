@@ -4,6 +4,7 @@ import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.state.SableTrainRegistry;
 import com.roma.kreiatdispatch.DispatchData.*;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -330,7 +331,7 @@ final class Litter {
     }
 
     private static void tell(Thing thing) {
-        if (thing.fresh() || !HEARD.add(thing.pos)
+        if (!Settings.on(Key.CHAT) || thing.fresh() || !HEARD.add(thing.pos)
                 || TOLD.getOrDefault(thing.place, -9999999L) + AGAIN > Service.time()) {
             return;
         }
@@ -596,7 +597,7 @@ final class Litter {
                 REFUSED.put(e.getKey() + job.leg, now + REFUSE);
             } else if (t != null && t.run == null) Rescue.leave(data, t, job.origin);
         }
-        if (dirty.isEmpty()) return;
+        if (dirty.isEmpty() || !Settings.on(Key.CLEANERS)) return;
         TrainRec best = null;
         Net.Leg to = null;
         double near = Double.POSITIVE_INFINITY;

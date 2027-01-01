@@ -3,6 +3,7 @@ package com.roma.kreiatdispatch;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.roma.kreiatdispatch.DispatchData.TrainRec;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 import com.simibubi.create.content.trains.track.ITrackBlock;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -64,7 +65,7 @@ final class Gauge {
         memo.told = now;
         Service.LOG.info("Train {}: stuck, blocked by {} at {}", t.name, memo.snag.name.getString(),
                 memo.snag.pos.toShortString());
-        if (cars.get(0).level() instanceof ServerLevel l
+        if (Settings.on(Key.CHAT) && cars.get(0).level() instanceof ServerLevel l
                 && l.getServer().getPlayerList().getPlayer(t.owner) instanceof ServerPlayer player) {
             player.sendSystemMessage(Component.translatable("kreiat_dispatch.snag.told", t.name, memo.snag.place,
                     memo.snag.name).withStyle(ChatFormatting.RED));

@@ -1,7 +1,6 @@
 package com.roma.kreiatdispatch;
 
 import com.lycoris.loconautics.common.sable.SubLevelBlocks;
-import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.bearingaxle.BearingAxleBlockEntity;
 import com.lycoris.loconautics.content.bearingaxle.BearingAxleValidity;
 import com.lycoris.loconautics.content.controls.panel.*;
@@ -13,6 +12,7 @@ import com.lycoris.loconautics.content.transmission.TransmissionBlockEntity;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.drive.ConsistPower;
 import com.roma.kreiatdispatch.DispatchData.*;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.kinetics.KineticNetwork;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -38,7 +38,6 @@ import org.joml.Vector3d;
  * Driver and buttons: reads the labels on buttons and switches and presses them the way a player does.
  */
 final class Cab {
-    static final int IDLE = 600;
     private static final int ANSWER = 60;
     private static final int PRIME = 500, PRIMES = 3;
     private static final int BOUNCE = 30;
@@ -112,7 +111,7 @@ final class Cab {
     }
 
     static void depart(TrainRec t) {
-        MEMO.computeIfAbsent(t.train, k -> new Memo()).horn = true;
+        if (Settings.on(Key.HORN_START)) MEMO.computeIfAbsent(t.train, k -> new Memo()).horn = true;
     }
 
     static void warn(TrainRec t) {
@@ -133,8 +132,8 @@ final class Cab {
 
     private static boolean quiet(TrainRec train, int stood) {
         if (train.run != null && !train.run.fuel.isEmpty() && train.run.arrivedAt >= 0) return stood >= 60;
-        long left = Service.standLeft(train);
-        return left < 0 ? stood >= IDLE : left > 2 * IDLE && stood >= 60;
+        long left = Service.standLeft(train), idle = Settings.idle();
+        return left < 0 ? stood >= idle : left > 2 * idle && stood >= 60;
     }
 
     static boolean roll(TrainRec t) {
@@ -277,8 +276,7 @@ final class Cab {
                     : "not enough power from " + memo.who.getString());
 
             if (!memo.heavy) {
-                TrainStatusChat.cannotContinue(cars.get(0),
-                        Component.translatable("kreiat_dispatch.engine.lame", t.name, memo.who));
+                Service.tell(cars.get(0), Component.translatable("kreiat_dispatch.engine.lame", t.name, memo.who));
             }
         }
         memo.told = told;
@@ -521,8 +519,7 @@ final class Cab {
                         : "stop", who);
             }
             if (memo.want && !memo.failed && memo.motors.size() < 2) {
-                TrainStatusChat.cannotContinue(cars.get(0),
-                        Component.translatable("kreiat_dispatch.engine.failed", train.name));
+                Service.tell(cars.get(0), Component.translatable("kreiat_dispatch.engine.failed", train.name));
             }
             memo.failed = memo.want;
             memo.stuck = memo.settled = !memo.want;
@@ -636,7 +633,9 @@ final class Cab {
         } else {
             way.zero();
         }
-        if (level.isRaining() || !level.isDay() || !level.dimensionType().hasSkyLight() || roofed(level, here, way)) {
+        if (Settings.on(Key.LIGHT_RAIN) && level.isRaining()
+                || Settings.on(Key.LIGHT_NIGHT) && (!level.isDay() || !level.dimensionType().hasSkyLight())
+                || Settings.on(Key.LIGHT_TUNNEL) && roofed(level, here, way)) {
             memo.dark = now;
         }
         boolean on = memo.dark >= 0 && now - memo.dark < 60, rear = false;
@@ -762,7 +761,7 @@ final class Cab {
                         && !(part instanceof LeverPart)) {
                     continue;
                 }
-                Role role = Words.role(p.label(slot).getString());
+                Role role = Settings.role(p.label(slot).getString());
 
                 for (PanelTarget target : part.targets()) {
                     if (BuiltInRegistries.BLOCK.getKey(sub.getLevel().getBlockState(target.pos()).getBlock())

@@ -2,12 +2,12 @@ package com.roma.kreiatdispatch;
 
 import com.lycoris.loconautics.common.ConnectorDetachers;
 import com.lycoris.loconautics.common.sable.SubLevelBlocks;
-import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.knuckle.KnuckleBlockEntity;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.state.SableTrainRegistry;
 import com.roma.kreiatdispatch.DispatchData.*;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.trains.station.GlobalStation;
 import java.util.*;
 import java.util.function.IntToDoubleFunction;
@@ -440,7 +440,8 @@ final class Rescue {
             if (h.stage != HelpRec.JOINED) return true;
         }
         SableTrain car = Loco.train(o.train);
-        if (l.size() >= MOST || o.run == null || car == null || Control.map() == null || Control.journal() == null
+        if (!Settings.on(Key.HELPERS) || l.size() >= MOST || o.run == null || car == null
+                || Control.map() == null || Control.journal() == null
                 || !Control.placed(o.train) || Shunt.joining(o) || Flip.active(o)
                 || o.run != null && !o.run.flip.isEmpty() && o.legs.isEmpty() || Math.abs(car.speed()) > 0.001) {
             return false;
@@ -889,7 +890,7 @@ final class Rescue {
             if (now - ASKED.computeIfAbsent(o.train, k -> now) < PATIENCE) continue;
 
             if (SAID.add(o.train)) {
-                TrainStatusChat.cannotContinue(Loco.train(o.train),
+                Service.tell(Loco.train(o.train),
                         Component.translatable("kreiat_dispatch.engine.heavy" + (CUT.contains(o.train) ? ".cut" : ""),
                             o.name));
             }

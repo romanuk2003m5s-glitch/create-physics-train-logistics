@@ -86,7 +86,7 @@ public abstract class RuntimeMixin {
                     "Lcom/lycoris/loconautics/common/train/TrainStatusChat;cannotContinue(Lcom/lycoris/loconautics/trainphysics/SableTrain;Lnet/minecraft/network/chat/Component;)V"))
     private boolean kreiat$engineOffIsFine(SableTrain car, Component text, @Local(argsOnly = true) String reason) {
         kreiat$quiet = reason.equals("no_rotation") && Service.quiet(car);
-        return !kreiat$quiet;
+        return !kreiat$quiet && !Service.silent(car);
     }
 
     @WrapWithCondition(method = "tickSelf",
@@ -94,7 +94,7 @@ public abstract class RuntimeMixin {
                 target =
                     "Lcom/lycoris/loconautics/common/train/TrainStatusChat;successfulNavigation(Lcom/lycoris/loconautics/trainphysics/SableTrain;)V"))
     private boolean kreiat$noNewsAfterSilence(SableTrain car) {
-        boolean say = !kreiat$quiet;
+        boolean say = !kreiat$quiet && !Service.silent(car);
         kreiat$quiet = false;
         return say;
     }

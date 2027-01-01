@@ -417,6 +417,7 @@ public final class Wire {
         Fleet.register(r);
         Needs.register(r);
         Choice.register(r);
+        Settings.register(r);
     }
 
     static void open(ServerPlayer player, TrainRec t) {

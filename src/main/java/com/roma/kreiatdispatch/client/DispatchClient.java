@@ -28,7 +28,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -36,11 +38,17 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
+@Mod(value = KreiatDispatch.ID, dist = Dist.CLIENT)
 @EventBusSubscriber(modid = KreiatDispatch.ID, value = Dist.CLIENT)
 public final class DispatchClient {
+
+    public DispatchClient(ModContainer mod) {
+        mod.registerExtensionPoint(IConfigScreenFactory.class, (m, back) -> new SetupScreen(back));
+    }
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {

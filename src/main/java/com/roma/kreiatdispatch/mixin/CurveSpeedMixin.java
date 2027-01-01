@@ -5,6 +5,8 @@ import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.drive.TrainPropulsion;
 import com.lycoris.loconautics.trainphysics.glue.CarriageRoll;
 import com.roma.kreiatdispatch.Service;
+import com.roma.kreiatdispatch.Settings;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.trains.entity.TravellingPoint;
 import com.simibubi.create.content.trains.graph.*;
 import java.util.List;
@@ -23,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = ScheduleCurveSpeed.class, remap = false)
 public abstract class CurveSpeedMixin {
     @Unique
-    private static final double SHARE = 0.75, STABLE = 0.7;
+    private static final double STABLE = 0.7;
     @Unique
     private static double kreiat$wish;
 
@@ -32,7 +34,7 @@ public abstract class CurveSpeedMixin {
     private static boolean kreiat$alwaysSlowDown(Boolean on, SableTrain train, TravellingPoint nose, TrackGraph graph,
             List<Couple<TrackNode>> route, double decel) {
         boolean ours = Service.serves(train.id());
-        kreiat$wish = ours ? TrainPropulsion.gearedTopBpt(train) * 20 * SHARE : 0;
+        kreiat$wish = ours ? TrainPropulsion.gearedTopBpt(train) * 20 * Settings.share(Key.CURVES) : 0;
         return on || ours;
     }
 
@@ -40,6 +42,9 @@ public abstract class CurveSpeedMixin {
     private static void kreiat$gently(SableTrain train, TravellingPoint nose, TrackGraph graph,
             List<Couple<TrackNode>> route, double decel, CallbackInfoReturnable<Double> cir) {
         double most = Service.limit(train.id());
+        if (Settings.get(Key.SPEED) < 100 && Service.serves(train.id())) {
+            most = Math.min(most, TrainPropulsion.gearedTopBpt(train) * Settings.share(Key.SPEED));
+        }
         if (most < cir.getReturnValueD()) cir.setReturnValue(most);
     }
 
@@ -47,7 +52,7 @@ public abstract class CurveSpeedMixin {
             at = @At(value = "INVOKE",
                 target =
                     "Lcom/lycoris/loconautics/trainphysics/glue/CarriageRoll;safeCurveSpeed(Lcom/lycoris/loconautics/trainphysics/glue/CarriageRoll$Roll;DDD)D"))
-    private static double kreiat$threeQuarters(CarriageRoll.Roll roll, double g, double curvature, double share) {
+    private static double kreiat$faster(CarriageRoll.Roll roll, double g, double curvature, double share) {
         double safe = CarriageRoll.safeCurveSpeed(roll, g, curvature, share);
         return kreiat$wish <= safe ? safe
                 : Math.max(safe, Math.min(kreiat$wish, CarriageRoll.safeCurveSpeed(roll, g, curvature, STABLE)));

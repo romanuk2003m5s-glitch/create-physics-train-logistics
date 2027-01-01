@@ -28,7 +28,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
@@ -180,7 +183,10 @@ public final class KreiatDispatch {
         return ResourceLocation.fromNamespaceAndPath(ID, path);
     }
 
-    public KreiatDispatch(IEventBus bus) {
+    public KreiatDispatch(IEventBus bus, ModContainer mod) {
+        mod.registerConfig(ModConfig.Type.COMMON, Settings.SPEC);
+        bus.addListener((ModConfigEvent.Loading e) -> Settings.load());
+        bus.addListener((ModConfigEvent.Reloading e) -> Settings.load());
         ENTITIES.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);

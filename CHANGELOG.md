@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2027-01-01)
+
+- Settings in the mod list: your own names for the buttons in the cab, speed, lights, horn, engine, fuel and more.
+- The driver understands more English labels: `headlights`, `taillights`, `kill engine`, `snowplow` and others.
+- A label such as `engine on/off` means the engine switch, not the stop button.
+
 ## 1.0.1 (2027-01-01)
 
 - Works with Create: Loconautics 0.1.5 BETA too, the version published on CurseForge and Modrinth.

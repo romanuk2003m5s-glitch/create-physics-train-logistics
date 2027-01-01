@@ -17,7 +17,8 @@ Everything below is also shown in the game: hover over an item of the mod and ho
 9. [Board, signals, signs and clocks](#9-board-signals-signs-and-clocks)
 10. [Multiplayer](#10-multiplayer)
 11. [If a train does not move](#11-if-a-train-does-not-move)
-12. [Recipes](#12-recipes)
+12. [Settings](#12-settings)
+13. [Recipes](#13-recipes)
 
 ## 1. Dispatcher
 
@@ -48,9 +49,20 @@ Click the ticker, the desk or the dispatcher to open the menu:
 The mod never puts anyone into a cab by itself. A ticked train without a driver stays where it is, and the Problems tab
 says so.
 
-The driver can use the Loconautics buttons, switches and levers in the cab. Just label them, for example `engine`,
-`light`, `horn` or `cleaner`. Small typos are fine, labels in Russian and Ukrainian work too. Brakes and couplers are
-left alone.
+The driver can use the Loconautics buttons, switches and levers in the cab. Just label them:
+
+| Button | Examples of labels |
+|---|---|
+| Start the engine | `engine`, `motor`, `diesel`, `starter`, `ignition`, `start` |
+| Stop the engine | `stop engine`, `engine off`, `kill engine` |
+| Engine of a booster car | `booster engine`, `wagon engine` |
+| Front light | `light`, `headlights`, `front light`, `high beam` |
+| Rear light | `rear light`, `taillights`, `reverse light` |
+| Horn | `horn`, `whistle`, `honk` |
+| Track cleaner | `cleaner`, `plough`, `snowplow`, `sweeper` |
+
+Small typos are fine, labels in Russian and Ukrainian work too. Brakes, throttle and couplers are left alone. You can add
+your own names in the [settings](#12-settings).
 
 ## 3. Loading, unloading and refuelling points
 
@@ -179,7 +191,18 @@ Open the Problems tab first. The usual reasons:
 | No wagon reaches here | Move the loader closer to the track, or set a contact point on the wagon |
 | Nothing loads this cargo | Make a loading point for it at some station |
 
-## 12. Recipes
+## 12. Settings
+
+Mods > Create: Physics Train Logistics > Config. On a server only operators can change them.
+
+- **Buttons**: your own names for the buttons in the cab, separated by commas. The driver never touches the buttons
+  listed under *Never touch*.
+- **Trains**: speed, when to use the lights and the horn, when to switch the engine off, spare fuel, helper engines,
+  clearing the tracks, chat messages.
+
+The same settings are in the file `config/kreiat_dispatch-common.toml`.
+
+## 13. Recipes
 
 All recipes are shown in JEI. In short: the ticker is made of a Create station, a gold ingot and glass; the desk of
 brass, railway casing, an electron tube and a lever; the hat of red and white wool and a brass nugget; the pointer of

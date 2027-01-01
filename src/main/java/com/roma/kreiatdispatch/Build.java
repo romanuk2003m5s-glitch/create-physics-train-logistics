@@ -1,6 +1,5 @@
 package com.roma.kreiatdispatch;
 
-import com.lycoris.loconautics.common.train.TrainStatusChat;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.state.SableTrainRegistry;
@@ -276,7 +275,7 @@ public final class Build {
         if (place == null) {
             Service.LOG.info("Train {}: no room for the wagons at the depot, keeping them", t.name);
             if (!quiet) {
-                TrainStatusChat.cannotContinue(x, Component.translatable("kreiat_dispatch.build.no_depot", t.name));
+                Service.tell(x, Component.translatable("kreiat_dispatch.build.no_depot", t.name));
             }
             return;
         }

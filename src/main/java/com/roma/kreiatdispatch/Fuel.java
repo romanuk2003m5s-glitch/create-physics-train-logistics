@@ -3,12 +3,13 @@ package com.roma.kreiatdispatch;
 import com.lycoris.loconautics.content.schedule.SableScheduleRuntime;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.roma.kreiatdispatch.DispatchData.*;
+import com.roma.kreiatdispatch.Settings.Key;
 import java.util.*;
 import net.minecraft.network.chat.Component;
 
 final class Fuel {
-    private static final double SPARE = 1.2;
     private static final double KEEP = 0.1;
+    private static final int STAND = 1200;
     private static final int EVERY = 100;
 
     record Tank(SableTrain car, long now, long room, double trips, boolean starved) {
@@ -104,9 +105,11 @@ final class Fuel {
     }
 
     static boolean lasts(DispatchData data, TrainRec train, double blocks, int stops, boolean barely) {
+        double way = blocks + stops * Math.min(STAND, Settings.idle()) * Stock.SUPPLY.speed,
+                spare = barely ? 1.05 : 1 + Settings.share(Key.RESERVE), keep = barely ? KEEP / 10 : KEEP;
         for (Tank tank : own(train)) {
-            double need = spends(data, train, tank.car.id(), blocks + stops * Cab.IDLE * Stock.SUPPLY.speed);
-            if (tank.now < (barely ? 1.05 : SPARE) * Math.max(0, need) + (barely ? KEEP / 10 : KEEP) * tank.room) {
+            double need = spends(data, train, tank.car.id(), way);
+            if (tank.now < spare * Math.max(0, need) + keep * tank.room) {
                 return false;
             }
         }

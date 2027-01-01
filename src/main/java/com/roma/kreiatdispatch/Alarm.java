@@ -3,6 +3,7 @@ package com.roma.kreiatdispatch;
 import com.lycoris.loconautics.trainphysics.SableTrain;
 import com.lycoris.loconautics.trainphysics.state.SableTrainRegistry;
 import com.roma.kreiatdispatch.DispatchData.TrainRec;
+import com.roma.kreiatdispatch.Settings.Key;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.trains.entity.TravellingPoint;
 import com.simibubi.create.content.trains.graph.TrackEdge;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ambient.AmbientCreature;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
@@ -32,11 +34,9 @@ import org.joml.Vector3d;
  */
 final class Alarm {
     private static final int EVERY = 9, QUICK = 3, STEP = 2;
-    private static final int NEAR = 20;
     private static final double SECONDS = 10, LEAST = 48, MOST = 260;
     private static final int STANDING = 200, BORED = 1200, TIRED = 300;
     private static final int FEAR = 100;
-    private static final double SMART = 0.7;
     private static final int SLOW = 2, SLOWER = 14, FORGET = 1200;
     private static final int TOUCH = 4;
 
@@ -95,9 +95,10 @@ final class Alarm {
             return;
         }
         double v = Math.abs(train.speed()) * 20, far = Math.max(LEAST, Math.min(MOST, v * SECONDS));
-        List<Vec3> path = ahead(t.train, cars, memo.way, full ? far : NEAR);
+        int near = Settings.get(Key.HORN_FAR);
+        List<Vec3> path = ahead(t.train, cars, memo.way, full ? far : near);
         ServerLevel level = train.level();
-        Spot spot = path.isEmpty() ? null : find(level, cars, path, Math.min(path.size(), NEAR / STEP),
+        Spot spot = path.isEmpty() ? null : find(level, cars, path, Math.min(path.size(), near / STEP),
                 v < 1 ? 14 : Double.MAX_VALUE, k -> memo.marks.getOrDefault(k, Double.MAX_VALUE) <= memo.run);
         boolean first = false;
         if (v < 1) {
@@ -198,8 +199,9 @@ final class Alarm {
         if (all == null) return null;
         Set<UUID> own = new HashSet<>();
         for (SableTrain c : cars) own.add(c.car().subLevelId());
+        boolean blocks = Settings.on(Key.HORN_BLOCKS);
         List<SubLevel> bodies = new ArrayList<>();
-        for (SubLevel sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+        for (SubLevel sub : blocks ? SubLevelContainer.getContainer(level).getAllSubLevels() : List.<SubLevel>of()) {
             var b = sub.boundingBox();
             if (own.contains(sub.getUniqueId()) || b.maxX() < all.minX || b.minX() > all.maxX || b.maxZ() < all.minZ
                     || b.minZ() > all.maxZ || b.maxY() < all.minY || b.minY() > all.maxY) {
@@ -234,7 +236,7 @@ final class Alarm {
                 n = i;
                 break;
             }
-            for (double h = 1.2; h < 3; h++) {
+            for (double h = 1.2; blocks && h < 3; h++) {
                 BlockPos pos = BlockPos.containing(p.x, p.y + h, p.z);
                 var st = level.getBlockState(pos);
                 if (!(st.getBlock() instanceof ITrackBlock) && !st.getCollisionShape(level, pos).isEmpty()
@@ -286,8 +288,10 @@ final class Alarm {
         if (entity.isSpectator() || !entity.isAlive() || entity.isPassenger()) return false;
 
         if (entity instanceof AmbientCreature) return false;
-        return entity instanceof LivingEntity || entity instanceof VehicleEntity
-                || entity instanceof AbstractContraptionEntity;
+        if (entity instanceof Player) return Settings.on(Key.HORN_PLAYERS);
+        if (entity instanceof LivingEntity) return Settings.on(Key.HORN_ANIMALS);
+        return Settings.on(Key.HORN_BLOCKS)
+                && (entity instanceof VehicleEntity || entity instanceof AbstractContraptionEntity);
     }
 
     private static boolean solid(ServerLevel level, SubLevel sub, Vec3 p) {
@@ -321,7 +325,7 @@ final class Alarm {
                         && !x.isNoAi())) {
                 if (done.add(mob)) {
                     var r = mob.getRandom();
-                    if (now < memo.minds.computeIfAbsent(mob.getUUID(), k -> r.nextDouble() < SMART
+                    if (now < memo.minds.computeIfAbsent(mob.getUUID(), k -> r.nextDouble() < Settings.share(Key.FLEE)
                             ? now + SLOW + r.nextInt(SLOWER) : Integer.MAX_VALUE)) {
                         continue;
                     }
