@@ -60,7 +60,7 @@ Every item has Ponder scenes: hover over it and hold `W`.
 | Create | 6.0.10 |
 | Sable | 2.0.5 or newer, 2.x |
 | Create: Aeronautics | the version your Loconautics build asks for |
-| Create: Loconautics | 0.1.6, tested with [0.1.6-indev.561](https://github.com/Creators-of-Locomotion/Create-Loconautics/releases/tag/0.1.6-indev.561) |
+| Create: Loconautics | 0.1.5 BETA or newer 0.1.x, tested with 0.1.5 BETA and [0.1.6-indev.561](https://github.com/Creators-of-Locomotion/Create-Loconautics/releases/tag/0.1.6-indev.561) |
 
 Works together with, but does not need: JEI, Create Simurail, Create: Steam 'n' Rails, Create: Electro Energetics.
 

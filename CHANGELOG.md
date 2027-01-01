@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2027-01-01)
+
+- Works with Create: Loconautics 0.1.5 BETA too, the version published on CurseForge and Modrinth.
+
 ## 1.0.0 (2027-01-01)
 
 First public release.

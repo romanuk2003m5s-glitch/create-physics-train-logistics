@@ -49,6 +49,6 @@ side = "BOTH"
 [[dependencies.kreiat_dispatch]]
 modId = "loconautics"
 type = "required"
-versionRange = "[0.1.6,0.2)"
+versionRange = "[0.1.5-beta,0.2)"
 ordering = "AFTER"
 side = "BOTH"

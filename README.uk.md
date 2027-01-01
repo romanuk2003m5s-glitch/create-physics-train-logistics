@@ -60,7 +60,7 @@ Create: Loconautics робить поїзди Create справжніми фіз
 | Create | 6.0.10 |
 | Sable | 2.0.5 або новіша, 2.x |
 | Create: Aeronautics | та, яку просить ваша версія Loconautics |
-| Create: Loconautics | 0.1.6, перевірено з [0.1.6-indev.561](https://github.com/Creators-of-Locomotion/Create-Loconautics/releases/tag/0.1.6-indev.561) |
+| Create: Loconautics | 0.1.5 BETA або новіша 0.1.x, перевірено з 0.1.5 BETA і [0.1.6-indev.561](https://github.com/Creators-of-Locomotion/Create-Loconautics/releases/tag/0.1.6-indev.561) |
 
 Ладнає з JEI, Create Simurail, Create: Steam 'n' Rails, Create: Electro Energetics, але не потребує їх.
 
